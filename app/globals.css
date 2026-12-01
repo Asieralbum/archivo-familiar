@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-source), "Segoe UI", sans-serif;
+  --font-serif: var(--font-fraunces), Palatino, "Palatino Linotype", Georgia, serif;
+  --color-paper: #f3eee4;
+  --color-paper-deep: #e5d9c6;
+  --color-card: #fffdf8;
+  --color-ink: #241e18;
+  --color-ink-soft: #5c5348;
+  --color-line: #ddcfbb;
+  --color-clay: #8d3d2c;
+  --color-clay-dark: #6e2e20;
+  --color-moss: #234237;
+  --color-gold: #8a6a32;
+}
+
+html {
+  color-scheme: light;
+  background: #f3eee4;
+}
+
+body {
+  min-height: 100vh;
+  background: #f3eee4;
+  color: #241e18;
+}
+
+::selection {
+  background: #ead7c4;
+}
+
+:focus-visible {
+  outline: 2px solid #8d3d2c;
+  outline-offset: 3px;
+}
+
+.barra-indeterminada {
+  position: relative;
+  overflow: hidden;
+  height: 0.4rem;
+  background: #e5d9c6;
+}
+
+.barra-indeterminada::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: #8d3d2c;
+  animation: avance 1.1s ease-in-out infinite;
+}
+
+@keyframes avance {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
