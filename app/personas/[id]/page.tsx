@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-fotos";
+import { Parentesco } from "@/componentes/parentesco";
 import { clienteDelArchivo } from "@/lib/archivo";
+import { cargarParentesco } from "@/lib/cargar-parentesco";
 import { faltaTablaDeMarcas } from "@/lib/cargar-marcas";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { textoDeFecha } from "@/lib/fechas";
@@ -102,6 +104,7 @@ export default async function PersonaPage({ params }: Props) {
     aviso: confirmadas.has(foto.id) ? null : "En duda",
   }));
   const nombre = nombrePersona(persona);
+  const parentesco = await cargarParentesco(cliente, id);
 
   return (
     <main>
@@ -113,7 +116,10 @@ export default async function PersonaPage({ params }: Props) {
         {persona.provisional ? "Ficha provisional. " : ""}
         {tarjetas.length === 1 ? "Sale en 1 foto." : `Sale en ${tarjetas.length} fotos.`}
       </p>
-      <div className="mt-8">
+      <div className="mt-10">
+        <Parentesco personaId={id} datos={parentesco} />
+      </div>
+      <div className="mt-12">
         {tarjetas.length === 0 ? (
           <p className="text-ink-soft">Todavía no está marcada en ninguna foto.</p>
         ) : (
