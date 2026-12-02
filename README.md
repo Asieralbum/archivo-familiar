@@ -46,7 +46,7 @@ Si cambias `.env.local`, vuelve a arrancar `npm run dev`. Si construyes para ser
 
    Para poder nombrar quién sale, ejecuta después, también una sola vez, `supabase/migrations/20261202120000_identificacion.sql`. Crea personas, marcas y opiniones.
 
-   Para anotar padres, hijos y parejas, ejecuta después, también una sola vez, `supabase/migrations/20261202140000_parentesco.sql`. Los hermanos se calculan y el árbol todavía no se dibuja.
+   Para anotar padres, hijos y parejas, ejecuta después, también una sola vez, `supabase/migrations/20261202140000_parentesco.sql`. Los hermanos se calculan. El árbol se dibuja con esas filas, sin otro SQL.
 
    El original no se puede sobrescribir: el armario no tiene permiso de actualización, y la base rechaza cambiar la ruta, las medidas, la huella o quién la subió.
 
@@ -94,4 +94,4 @@ Para ver la foto se pide un enlace temporal de diez minutos. No hay direcciones 
 
 ## Qué queda fuera
 
-El dibujo del árbol. Los parentescos ya se anotan en la ficha: padres, hijos, parejas, y hermanos calculados a partir de los padres en común. Las personas y las marcas de la foto también: un nombre para toda la foto, o un punto por persona.
+Álbumes y copias de vista previa. El árbol ya se dibuja en Árbol, con los padres y las parejas. Los hermanos salen en el dibujo y no se guardan. Las personas y las marcas de la foto también: un nombre para toda la foto, o un punto por persona.

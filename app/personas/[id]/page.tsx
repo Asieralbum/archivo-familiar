@@ -116,6 +116,11 @@ export default async function PersonaPage({ params }: Props) {
         {persona.provisional ? "Ficha provisional. " : ""}
         {tarjetas.length === 1 ? "Sale en 1 foto." : `Sale en ${tarjetas.length} fotos.`}
       </p>
+      <p className="mt-3">
+        <Link href={`/arbol?persona=${id}`} className="font-semibold text-clay">
+          Ver en el árbol
+        </Link>
+      </p>
       <div className="mt-10">
         <Parentesco personaId={id} datos={parentesco} />
       </div>
