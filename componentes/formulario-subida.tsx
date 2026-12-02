@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { pedirPermisoDeOriginal, retirarOriginalSinFicha } from "@/app/acciones/subida";
+import { anotarFoto, pedirPermisoDeOriginal, retirarOriginalSinFicha } from "@/app/acciones/subida";
 import { CamposFecha } from "@/componentes/campos-fecha";
 import { boton, botonSecundario, botonTexto, campo, etiqueta } from "@/componentes/estilos";
 import { metadatosOVacios, type Orientacion } from "@/lib/exif";
@@ -286,32 +286,28 @@ export function FormularioSubida() {
       }
 
       actualizar(item.clave, { estado: "guardando" });
-      const { error: errorFicha } = await supabase.from("fotos").insert({
+      const anotada = await anotarFoto({
         id,
-        ruta_original: ruta,
-        ruta_vista_previa: null,
-        nombre_archivo: item.nombre,
+        ruta,
+        nombre: item.nombre,
         tipo: item.tipo,
-        tamano_bytes: item.archivo.size,
-        ancho_px: item.ancho,
-        alto_px: item.alto,
+        tamano: item.archivo.size,
+        ancho: item.ancho,
+        alto: item.alto,
         orientacion: item.orientacion,
-        anio_toma: fecha.fecha.anio,
-        mes_toma: fecha.fecha.mes,
-        dia_toma: fecha.fecha.dia,
+        anio: fecha.fecha.anio,
+        mes: fecha.fecha.mes,
+        dia: fecha.fecha.dia,
         lugar: lugarPropio.valor ?? lugarCompartido.valor,
         titulo: titulo.valor,
-        descripcion: null,
         huella: item.huella,
-        subida_por: user.id,
-        actualizada_por: user.id,
       });
 
-      if (errorFicha) {
+      if ("error" in anotada) {
         await retirarOriginalSinFicha(ruta);
         actualizar(item.clave, {
           estado: "error",
-          error: "No se ha podido anotar la foto en el álbum. No se ha dejado un original a medias.",
+          error: anotada.error,
         });
         continue;
       }
