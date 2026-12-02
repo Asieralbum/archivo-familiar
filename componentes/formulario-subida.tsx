@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { pedirPermisoDeOriginal, retirarOriginalSinFicha } from "@/app/acciones/subida";
 import { CamposFecha } from "@/componentes/campos-fecha";
 import { boton, botonSecundario, botonTexto, campo, etiqueta } from "@/componentes/estilos";
 import { metadatosOVacios, type Orientacion } from "@/lib/exif";
@@ -263,13 +264,11 @@ export function FormularioSubida() {
       const ruta = rutaOriginal(user.id, id, item.tipo);
       actualizar(item.clave, { estado: "subiendo", error: undefined });
 
-      const { data: permiso, error: errorPermiso } = await supabase.storage
-        .from(CUBO_FOTOS)
-        .createSignedUploadUrl(ruta);
-      if (errorPermiso || !permiso) {
+      const permiso = await pedirPermisoDeOriginal(ruta);
+      if ("error" in permiso) {
         actualizar(item.clave, {
           estado: "error",
-          error: "No se ha conseguido permiso para guardar el original.",
+          error: permiso.error,
         });
         continue;
       }
@@ -309,7 +308,7 @@ export function FormularioSubida() {
       });
 
       if (errorFicha) {
-        await supabase.storage.from(CUBO_FOTOS).remove([ruta]);
+        await retirarOriginalSinFicha(ruta);
         actualizar(item.clave, {
           estado: "error",
           error: "No se ha podido anotar la foto en el álbum. No se ha dejado un original a medias.",

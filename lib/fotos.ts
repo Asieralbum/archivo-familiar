@@ -1,3 +1,5 @@
+import { esUuid } from "@/lib/validar";
+
 export const CUBO_FOTOS = "fotos";
 export const LIMITE_BYTES = 30 * 1024 * 1024;
 export const CADUCIDAD_ENLACE_SEGUNDOS = 60 * 10;
@@ -65,6 +67,16 @@ export function extensionDeTipo(tipo: TipoImagen): ExtensionImagen {
 
 export function rutaOriginal(usuarioId: string, fotoId: string, tipo: TipoImagen): string {
   return `${usuarioId}/${fotoId}.${extensionDeTipo(tipo)}`;
+}
+
+export function rutaDeEsteMiembro(ruta: string, usuarioId: string): boolean {
+  const coincidencia = /^([0-9a-f-]{36})\/([0-9a-f-]{36})\.(jpg|png|webp)$/i.exec(ruta);
+  if (!coincidencia) return false;
+  const carpeta = coincidencia[1];
+  const archivo = coincidencia[2];
+  return (
+    carpeta.toLowerCase() === usuarioId.toLowerCase() && esUuid(carpeta) && esUuid(archivo)
+  );
 }
 
 export function nombreDeArchivo(nombre: string): string {

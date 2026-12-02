@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { claveDeServicioConfigurada } from "@/lib/env";
 import { CUBO_FOTOS } from "@/lib/fotos";
 import { esSesionLista, leerSesion } from "@/lib/sesion";
+import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { esUuid, leerFechaDeFormulario, leerTextoOpcional } from "@/lib/validar";
 
 type EstadoFoto = { error: string } | null;
@@ -78,7 +80,8 @@ export async function quitarFoto(
   const { error } = await sesion.supabase.from("fotos").delete().eq("id", id);
   if (error) return { error: "No se ha podido quitar la foto." };
 
-  const { error: errorArchivo } = await sesion.supabase.storage
+  const armario = claveDeServicioConfigurada() ? crearClienteAdmin() : sesion.supabase;
+  const { error: errorArchivo } = await armario.storage
     .from(CUBO_FOTOS)
     .remove([data.ruta_original]);
 
