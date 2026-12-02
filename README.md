@@ -84,6 +84,18 @@ Abre http://localhost:3000, entra con la cuenta de administración e invita a un
 
 `npm run build` comprueba que el proyecto compila. Sin `.env.local` también tiene que compilar: las pantallas dicen que falta Supabase, en lugar de romperse.
 
+## Vercel
+
+En el proyecto de Vercel, antes de Deploy, Settings → Environment Variables tiene que llevar estas tres. Son las mismas del proyecto de Supabase. No subas `.env.local`.
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` — solo en el servidor. No la marques como pública ni la pongas en una variable `NEXT_PUBLIC_`.
+
+Cuando Vercel enseñe la dirección del sitio, en Supabase → Authentication → URL configuration hay que añadirla: esa dirección como Site URL, y `https://esa-direccion/auth/callback` en Redirect URLs. Hasta entonces la invitación y el enlace de un solo uso siguen mirando a localhost.
+
+En Vercel deja `NEXT_PUBLIC_SITE_URL` vacía. Si se queda en `http://localhost:3000`, los correos apuntan al ordenador.
+
 ## Qué guarda una foto
 
 Ruta del original, nombre, tipo, peso, ancho y alto de la foto tal como se ve en vertical, giro que indicó la cámara (dato, no una edición), fecha incompleta si se conoce, lugar, título, descripción, huella SHA-256 del contenido, quién la subió y quién tocó el pie por última vez.
