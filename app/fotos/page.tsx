@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-fotos";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { boton, botonSecundario, campo, etiqueta } from "@/componentes/estilos";
+import { clienteDelArchivo } from "@/lib/archivo";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { ANIO_MAXIMO, ANIO_MINIMO, textoDeFecha } from "@/lib/fechas";
 import { FOTOS_POR_PAGINA, SELECCION_FOTO, tituloDeFoto, type FotoFila } from "@/lib/fotos";
@@ -47,7 +48,8 @@ export default async function FotosPage({
   const pagina = leerPagina(uno(params.pagina));
   const aviso = uno(params.aviso);
 
-  const { data: aniosFilas } = await sesion.supabase
+  const archivo = clienteDelArchivo(sesion);
+  const { data: aniosFilas } = await archivo
     .from("fotos")
     .select("anio_toma")
     .not("anio_toma", "is", null);
@@ -60,7 +62,7 @@ export default async function FotosPage({
     ),
   ].sort((a, b) => a - b);
 
-  let consulta = sesion.supabase
+  let consulta = archivo
     .from("fotos")
     .select(SELECCION_FOTO, { count: "exact" })
     .order("anio_toma", { ascending: true, nullsFirst: false })

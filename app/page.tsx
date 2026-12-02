@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-fotos";
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { boton } from "@/componentes/estilos";
+import { clienteDelArchivo } from "@/lib/archivo";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { textoDeFecha } from "@/lib/fechas";
 import { RECIENTES, SELECCION_FOTO, tituloDeFoto, type FotoFila } from "@/lib/fotos";
@@ -13,7 +14,7 @@ export default async function Inicio() {
   const sesion = await leerSesion();
   if (!esSesionLista(sesion)) return null;
 
-  const { data, error } = await sesion.supabase
+  const { data, error } = await clienteDelArchivo(sesion)
     .from("fotos")
     .select(SELECCION_FOTO)
     .order("creado_en", { ascending: false })

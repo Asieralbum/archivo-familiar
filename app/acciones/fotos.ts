@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { clienteDelArchivo } from "@/lib/archivo";
 import { claveDeServicioConfigurada } from "@/lib/env";
 import { CUBO_FOTOS } from "@/lib/fotos";
 import { esSesionLista, leerSesion } from "@/lib/sesion";
@@ -33,7 +34,7 @@ export async function editarPie(
   if (!descripcion.ok) return { error: descripcion.error };
   if (!fecha.ok) return { error: fecha.error };
 
-  const { error } = await sesion.supabase
+  const { error } = await clienteDelArchivo(sesion)
     .from("fotos")
     .update({
       titulo: titulo.valor,
@@ -42,6 +43,8 @@ export async function editarPie(
       anio_toma: fecha.fecha.anio,
       mes_toma: fecha.fecha.mes,
       dia_toma: fecha.fecha.dia,
+      actualizada_por: sesion.usuarioId,
+      actualizado_en: new Date().toISOString(),
     })
     .eq("id", id);
 
@@ -63,7 +66,7 @@ export async function quitarFoto(
   const id = String(formulario.get("id") ?? "");
   if (!esUuid(id)) return { error: "No encontramos esa foto." };
 
-  const { data } = await sesion.supabase
+  const { data } = await clienteDelArchivo(sesion)
     .from("fotos")
     .select("id, ruta_original, subida_por")
     .eq("id", id)
@@ -77,7 +80,7 @@ export async function quitarFoto(
     return { error: "Solo quien la subió, o quien administra, puede quitarla." };
   }
 
-  const { error } = await sesion.supabase.from("fotos").delete().eq("id", id);
+  const { error } = await clienteDelArchivo(sesion).from("fotos").delete().eq("id", id);
   if (error) return { error: "No se ha podido quitar la foto." };
 
   const armario = claveDeServicioConfigurada() ? crearClienteAdmin() : sesion.supabase;

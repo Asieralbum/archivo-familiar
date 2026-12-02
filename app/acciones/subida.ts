@@ -1,5 +1,6 @@
 "use server";
 
+import { clienteDelArchivo } from "@/lib/archivo";
 import { fechaParcialValida } from "@/lib/fechas";
 import { CUBO_FOTOS, rutaDeEsteMiembro, rutaOriginal, type TipoImagen } from "@/lib/fotos";
 import { huellaValida } from "@/lib/huella";
@@ -69,7 +70,7 @@ export async function retirarOriginalSinFicha(ruta: string): Promise<void> {
   if (!esSesionLista(sesion)) return;
   if (!rutaDeEsteMiembro(ruta, sesion.usuarioId) || !claveDeServicioConfigurada()) return;
 
-  const { data } = await sesion.supabase
+  const { data } = await crearClienteAdmin()
     .from("fotos")
     .select("id")
     .eq("ruta_original", ruta)
@@ -77,6 +78,21 @@ export async function retirarOriginalSinFicha(ruta: string): Promise<void> {
   if (data) return;
 
   await crearClienteAdmin().storage.from(CUBO_FOTOS).remove([ruta]);
+}
+
+export async function fichaConLaMismaHuella(
+  huella: string,
+): Promise<{ titulo: string | null; nombre_archivo: string } | null> {
+  const sesion = await leerSesion();
+  if (!esSesionLista(sesion) || !huellaValida(huella)) return null;
+  const { data } = await clienteDelArchivo(sesion)
+    .from("fotos")
+    .select("titulo, nombre_archivo")
+    .eq("huella", huella)
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { titulo: data.titulo, nombre_archivo: data.nombre_archivo };
 }
 
 export async function anotarFoto(entrada: FichaNueva): Promise<{ ok: true } | { error: string }> {

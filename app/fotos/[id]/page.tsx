@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularioPie } from "@/componentes/formulario-pie";
 import { QuitarFoto } from "@/componentes/quitar-foto";
+import { clienteDelArchivo } from "@/lib/archivo";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { formatearDiaDeArchivo, textoDeFecha } from "@/lib/fechas";
 import {
@@ -25,7 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const sesion = await leerSesion();
   if (!esSesionLista(sesion) || !esUuid(id)) return { title: "Foto" };
-  const { data } = await sesion.supabase.from("fotos").select("titulo, nombre_archivo").eq("id", id).maybeSingle();
+  const { data } = await clienteDelArchivo(sesion)
+    .from("fotos")
+    .select("titulo, nombre_archivo")
+    .eq("id", id)
+    .maybeSingle();
   if (!data) return { title: "Foto" };
   return { title: tituloDeFoto(data) };
 }
@@ -50,7 +55,7 @@ export default async function FotoPage({ params, searchParams }: Props) {
     );
   }
 
-  const { data } = await sesion.supabase.from("fotos").select(SELECCION_FOTO).eq("id", id).maybeSingle();
+  const { data } = await clienteDelArchivo(sesion).from("fotos").select(SELECCION_FOTO).eq("id", id).maybeSingle();
   const foto = (data ?? null) as unknown as FotoFila | null;
   if (!foto) {
     return (

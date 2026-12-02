@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { anotarFoto, pedirPermisoDeOriginal, retirarOriginalSinFicha } from "@/app/acciones/subida";
+import {
+  anotarFoto,
+  fichaConLaMismaHuella,
+  pedirPermisoDeOriginal,
+  retirarOriginalSinFicha,
+} from "@/app/acciones/subida";
 import { CamposFecha } from "@/componentes/campos-fecha";
 import { boton, botonSecundario, botonTexto, campo, etiqueta } from "@/componentes/estilos";
 import { metadatosOVacios, type Orientacion } from "@/lib/exif";
@@ -173,12 +178,7 @@ export function FormularioSubida() {
         if (huellasVistas.has(huella)) {
           duplicada = "Ya va otra igual en esta subida.";
         } else {
-          const { data } = await supabase
-            .from("fotos")
-            .select("titulo, nombre_archivo")
-            .eq("huella", huella)
-            .limit(1)
-            .maybeSingle();
+          const data = await fichaConLaMismaHuella(huella);
           if (data) {
             const etiqueta = data.titulo?.trim() || data.nombre_archivo;
             duplicada = `Ya hay una foto con el mismo contenido: «${etiqueta}». Puede ser la misma, o dos escaneos de la misma copia.`;
