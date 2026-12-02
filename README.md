@@ -8,7 +8,7 @@ No hay alta pública. La primera cuenta de administración se crea en Supabase, 
 
 Copia `.env.example` a `.env.local` y rellena los tres valores con los de tu proyecto. No hay claves de ejemplo que valgan: si faltan, la aplicación no inventa ninguna y enseña una pantalla de preparación.
 
-- `NEXT_PUBLIC_SUPABASE_URL` — URL del proyecto.
+- `NEXT_PUBLIC_SUPABASE_URL` — dirección del proyecto, `https://xxxx.supabase.co`. En el panel, la «API URL» termina en `/rest/v1/`: ese final no vale. La aplicación lo quita, pero la entrada correcta es la del proyecto.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — clave anónima. Viaja en el navegador; la base decide qué puede hacer.
 - `SUPABASE_SERVICE_ROLE_KEY` — clave de servicio. Solo vive en el servidor, para invitar y cerrar cuentas. No la pongas en Git ni en una variable que empiece por `NEXT_PUBLIC_`.
 
@@ -88,9 +88,11 @@ Abre http://localhost:3000, entra con la cuenta de administración e invita a un
 
 En el proyecto de Vercel, antes de Deploy, Settings → Environment Variables tiene que llevar estas tres. Son las mismas del proyecto de Supabase. No subas `.env.local`.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_URL` — `https://xxxx.supabase.co`, sin `/rest/v1` al final. Si se pega la API URL del panel, el acceso llama a una ruta que no existe y la entrada responde que no se ha podido entrar.
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` — solo en el servidor. No la marques como pública ni la pongas en una variable `NEXT_PUBLIC_`.
+
+Esas variables `NEXT_PUBLIC_` quedan escritas en el sitio al construir. Si las cambias, hay que volver a desplegar: Deployments → el último → Redeploy.
 
 Cuando Vercel enseñe la dirección del sitio, en Supabase → Authentication → URL configuration hay que añadirla: esa dirección como Site URL, y `https://esa-direccion/auth/callback` en Redirect URLs. Hasta entonces la invitación y el enlace de un solo uso siguen mirando a localhost.
 

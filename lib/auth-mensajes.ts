@@ -12,6 +12,9 @@ export function mensajeDeAuth(mensaje: string): string {
   if (texto.includes("rate") || texto.includes("too many")) {
     return "Demasiados intentos. Espera un momento y pruébalo otra vez.";
   }
+  if (texto.includes("invalid path")) {
+    return "La dirección de Supabase no es la del proyecto. Tiene que acabar en .supabase.co, sin /rest/v1.";
+  }
   return "No se ha podido entrar. Revisa el correo y vuelve a intentarlo.";
 }
 
