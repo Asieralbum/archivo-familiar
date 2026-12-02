@@ -3,6 +3,7 @@ import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-foto
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { boton } from "@/componentes/estilos";
 import { clienteDelArchivo } from "@/lib/archivo";
+import { rotulosDeFotos } from "@/lib/cargar-marcas";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { textoDeFecha } from "@/lib/fechas";
 import { RECIENTES, SELECCION_FOTO, tituloDeFoto, type FotoFila } from "@/lib/fotos";
@@ -34,6 +35,10 @@ export default async function Inicio() {
 
   const fotos = (data ?? []) as unknown as FotoFila[];
   const conUrl = await conEnlaceTemporal(sesion.supabase, fotos);
+  const rotulos = await rotulosDeFotos(
+    clienteDelArchivo(sesion),
+    fotos.map((foto) => foto.id),
+  );
   const tarjetas: FotoTarjeta[] = conUrl.map((foto) => ({
     id: foto.id,
     url: foto.url,
@@ -42,6 +47,7 @@ export default async function Inicio() {
     lugar: foto.lugar,
     ancho: foto.ancho_px,
     alto: foto.alto_px,
+    quien: rotulos.get(foto.id) ?? null,
   }));
 
   return (

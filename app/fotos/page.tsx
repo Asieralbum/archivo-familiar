@@ -3,6 +3,7 @@ import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-foto
 import { EstadoVacio } from "@/componentes/estado-vacio";
 import { boton, botonSecundario, campo, etiqueta } from "@/componentes/estilos";
 import { clienteDelArchivo } from "@/lib/archivo";
+import { rotulosDeFotos } from "@/lib/cargar-marcas";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { ANIO_MAXIMO, ANIO_MINIMO, textoDeFecha } from "@/lib/fechas";
 import { FOTOS_POR_PAGINA, SELECCION_FOTO, tituloDeFoto, type FotoFila } from "@/lib/fotos";
@@ -78,6 +79,10 @@ export default async function FotosPage({
   const paginas = Math.max(1, Math.ceil(total / FOTOS_POR_PAGINA));
   const fotos = (data ?? []) as unknown as FotoFila[];
   const conUrl = await conEnlaceTemporal(sesion.supabase, fotos);
+  const rotulos = await rotulosDeFotos(
+    clienteDelArchivo(sesion),
+    fotos.map((foto) => foto.id),
+  );
   const tarjetas: FotoTarjeta[] = conUrl.map((foto) => ({
     id: foto.id,
     url: foto.url,
@@ -86,6 +91,7 @@ export default async function FotosPage({
     lugar: foto.lugar,
     ancho: foto.ancho_px,
     alto: foto.alto_px,
+    quien: rotulos.get(foto.id) ?? null,
   }));
 
   return (

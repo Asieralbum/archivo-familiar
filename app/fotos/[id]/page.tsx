@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormularioPie } from "@/componentes/formulario-pie";
+import { IdentificarFoto } from "@/componentes/identificar-foto";
 import { QuitarFoto } from "@/componentes/quitar-foto";
 import { clienteDelArchivo } from "@/lib/archivo";
+import { cargarIdentificacion } from "@/lib/cargar-marcas";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { formatearDiaDeArchivo, textoDeFecha } from "@/lib/fechas";
 import {
@@ -70,6 +72,7 @@ export default async function FotoPage({ params, searchParams }: Props) {
   }
 
   const [conUrl] = await conEnlaceTemporal(sesion.supabase, [foto]);
+  const identificacion = await cargarIdentificacion(clienteDelArchivo(sesion), foto.id);
   const titulo = tituloDeFoto(foto);
   const fecha = textoDeFecha({ anio: foto.anio_toma, mes: foto.mes_toma, dia: foto.dia_toma });
   const subidor = nombreRelacion(foto.subidor);
@@ -92,25 +95,18 @@ export default async function FotoPage({ params, searchParams }: Props) {
           Pie guardado.
         </p>
       ) : null}
-      <figure className="mt-6 overflow-hidden rounded-sm border border-line bg-paper-deep">
-        {conUrl?.url ? (
-          // Enlace temporal de diez minutos. El original no pasa por un optimizador.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={conUrl.url}
-            alt={titulo}
-            width={foto.ancho_px}
-            height={foto.alto_px}
-            referrerPolicy="no-referrer"
-            decoding="async"
-            className="mx-auto h-auto max-h-[80vh] w-full object-contain"
-          />
-        ) : (
-          <div className="flex min-h-64 items-center justify-center px-6 text-center text-ink-soft">
-            No se ha podido preparar la imagen. Recarga la página.
-          </div>
-        )}
-      </figure>
+      <div className="mt-6">
+        <IdentificarFoto
+          fotoId={foto.id}
+          url={conUrl?.url ?? null}
+          ancho={foto.ancho_px}
+          alto={foto.alto_px}
+          alt={titulo}
+          marcas={identificacion.marcas}
+          personas={identificacion.personas}
+          faltaTabla={identificacion.faltaTabla}
+        />
+      </div>
 
       <div className="mt-8 max-w-2xl">
         <h1 className="font-serif text-5xl leading-tight">{titulo}</h1>

@@ -8,6 +8,8 @@ export type FotoTarjeta = {
   lugar: string | null;
   ancho: number;
   alto: number;
+  quien?: string | null;
+  aviso?: string | null;
 };
 
 export function CuadriculaFotos({ fotos }: { fotos: FotoTarjeta[] }) {
@@ -39,6 +41,8 @@ export function CuadriculaFotos({ fotos }: { fotos: FotoTarjeta[] }) {
               </div>
               <h2 className="mt-3 font-serif text-2xl leading-tight group-hover:text-clay">{foto.titulo}</h2>
               {detalle ? <p className="mt-1 text-ink-soft">{detalle}</p> : null}
+              {foto.quien ? <p className="mt-1">{foto.quien}</p> : null}
+              {foto.aviso ? <p className="mt-1 text-sm font-semibold text-gold">{foto.aviso}</p> : null}
             </Link>
           </li>
         );

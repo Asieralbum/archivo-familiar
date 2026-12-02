@@ -44,6 +44,8 @@ Si cambias `.env.local`, vuelve a arrancar `npm run dev`. Si construyes para ser
 
    Crea `miembros`, `fotos`, las reglas de acceso y el armario privado `fotos` (sin URL pública, hasta 30 MB, solo JPEG, PNG y WEBP). No crea fichas, recuadros ni parentesco.
 
+   Para poder nombrar quién sale, ejecuta después, también una sola vez, `supabase/migrations/20261202120000_identificacion.sql`. Crea personas, marcas y opiniones. No crea parentesco ni árbol.
+
    El original no se puede sobrescribir: el armario no tiene permiso de actualización, y la base rechaza cambiar la ruta, las medidas, la huella o quién la subió.
 
 6. **La primera cuenta, a mano**, después del SQL, para que el disparador ya exista.
@@ -90,4 +92,4 @@ Para ver la foto se pide un enlace temporal de diez minutos. No hay direcciones 
 
 ## Qué queda fuera
 
-Fichas de personas, marcas sobre la foto, parentesco y árbol. Esas pantallas solo avisan de que llegarán.
+Parentesco y árbol. Esas pantallas avisan de que llegarán. Las personas y las marcas de la foto ya se pueden anotar: un nombre para toda la foto, o un punto por persona.
