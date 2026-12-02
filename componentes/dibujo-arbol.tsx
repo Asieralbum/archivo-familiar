@@ -12,9 +12,8 @@ export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retra
         height={dibujo.alto}
         viewBox={`0 0 ${dibujo.ancho} ${dibujo.alto}`}
         role="img"
-        aria-labelledby="titulo-arbol"
+        aria-label={`Árbol de ${dibujo.foco.nombre}`}
       >
-        <title id="titulo-arbol">Árbol de {dibujo.foco.nombre}</title>
         {segmentos.map((segmento, indice) => (
           <line
             key={`${segmento.tipo}-${indice}`}
