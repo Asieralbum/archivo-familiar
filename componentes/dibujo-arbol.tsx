@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { segmentosDeArbol, type ArbolDibujado } from "@/lib/arbol";
 
-export function DibujoArbol({ dibujo }: { dibujo: ArbolDibujado }) {
+export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retratos: Record<string, string> }) {
   if (dibujo.tarjetas.length === 0 || !dibujo.foco) return null;
   const segmentos = segmentosDeArbol(dibujo);
 
@@ -37,9 +37,9 @@ export function DibujoArbol({ dibujo }: { dibujo: ArbolDibujado }) {
                 display: "flex",
                 height: "100%",
                 overflow: "hidden",
-                flexDirection: "column",
-                justifyContent: "center",
-                gap: "2px",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: "8px",
                 padding: "8px 10px",
                 borderRadius: "10px",
                 border: tarjeta.foco ? "2px solid #8d3d2c" : "1px solid #ddcfbb",
@@ -49,24 +49,44 @@ export function DibujoArbol({ dibujo }: { dibujo: ArbolDibujado }) {
                 fontFamily: "Georgia, Palatino, serif",
               }}
             >
-              <span
-                title={tarjeta.nombre}
-                style={{
-                  fontSize: "17px",
-                  lineHeight: 1.2,
-                  overflow: "hidden",
-                  display: "-webkit-box",
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: "vertical",
-                }}
-              >
-                {tarjeta.nombre}
-              </span>
-              {tarjeta.provisional ? (
-                <span style={{ fontFamily: "Segoe UI, sans-serif", fontSize: "12px", fontWeight: 700, color: "#8a6a32" }}>
-                  provisional
-                </span>
+              {retratos[tarjeta.id] ? (
+                // El enlace temporal caduca. next/image copiaría el original a otra caché.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={retratos[tarjeta.id]}
+                  alt=""
+                  width={44}
+                  height={44}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    objectFit: "cover",
+                    borderRadius: 8,
+                    flexShrink: 0,
+                    background: "#e5d9c6",
+                  }}
+                />
               ) : null}
+              <span style={{ display: "flex", minWidth: 0, flex: 1, flexDirection: "column", gap: 2 }}>
+                <span
+                  title={tarjeta.nombre}
+                  style={{
+                    fontSize: "17px",
+                    lineHeight: 1.2,
+                    overflow: "hidden",
+                    display: "-webkit-box",
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: "vertical",
+                  }}
+                >
+                  {tarjeta.nombre}
+                </span>
+                {tarjeta.provisional ? (
+                  <span style={{ fontFamily: "Segoe UI, sans-serif", fontSize: "12px", fontWeight: 700, color: "#8a6a32" }}>
+                    provisional
+                  </span>
+                ) : null}
+              </span>
             </a>
           </foreignObject>
         ))}

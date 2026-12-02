@@ -37,12 +37,12 @@ export default async function ArbolPage({
           {cargado.error}
         </p>
       ) : null}
-      {cargado.dibujo ? <ArbolListo dibujo={cargado.dibujo} /> : null}
+      {cargado.dibujo ? <ArbolListo dibujo={cargado.dibujo} retratos={cargado.retratos} /> : null}
     </main>
   );
 }
 
-function ArbolListo({ dibujo }: { dibujo: ArbolDibujado }) {
+function ArbolListo({ dibujo, retratos }: { dibujo: ArbolDibujado; retratos: Record<string, string> }) {
   const foco = dibujo.foco;
   const sinFichas = dibujo.conVinculo.length === 0 && dibujo.sinEnlazar.length === 0;
   const seleccion = dibujo.conVinculo.some((persona) => persona.id === foco?.id)
@@ -88,7 +88,7 @@ function ArbolListo({ dibujo }: { dibujo: ArbolDibujado }) {
             <p className="mt-2 text-ink-soft">Si la familia es ancha, el dibujo se mueve de lado.</p>
           ) : null}
           <div className="mt-4">
-            <DibujoArbol dibujo={dibujo} />
+            <DibujoArbol dibujo={dibujo} retratos={retratos} />
           </div>
           {dibujo.hayProgenitorFuera ? (
             <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">

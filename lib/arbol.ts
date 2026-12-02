@@ -1,6 +1,6 @@
 import type { TipoFiliacion } from "@/lib/parentesco";
 
-export const ANCHO_TARJETA = 168;
+export const ANCHO_TARJETA = 204;
 export const ALTO_TARJETA = 76;
 export const SEPARACION_PAREJA = 14;
 const SEPARACION_HOGAR = 40;

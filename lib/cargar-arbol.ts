@@ -1,13 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dibujarArbol, type ArbolDibujado, type FiliacionArbol, type PersonaArbol, type UnionArbol } from "@/lib/arbol";
+import { conEnlaceTemporal } from "@/lib/enlaces";
 import { nombrePersona } from "@/lib/marcas";
 import { esTipoFiliacion, esTipoUnion, faltaTablaDeParentesco, AVISO_TABLA_PARENTESCO } from "@/lib/parentesco";
+import { elegirRetratos, type MarcaRetrato, type OpinionRetrato } from "@/lib/retratos";
 
 export type ArbolCargado = {
   faltaTabla: boolean;
   error: string | null;
   aviso: string | null;
   dibujo: ArbolDibujado | null;
+  retratos: Record<string, string>;
 };
 
 function personaDe(fila: {
@@ -29,6 +32,7 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
       error: falta ? null : "No se ha podido leer el árbol.",
       aviso: falta ? AVISO_TABLA_PARENTESCO : null,
       dibujo: null,
+      retratos: {},
     };
   }
   const uniones = await cliente.from("uniones").select("persona_a_id, persona_b_id, tipo");
@@ -39,6 +43,7 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
       error: falta ? null : "No se ha podido leer el árbol.",
       aviso: falta ? AVISO_TABLA_PARENTESCO : null,
       dibujo: null,
+      retratos: {},
     };
   }
   const personas = await cliente
@@ -46,7 +51,7 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
     .select("id, nombre, apellidos, nombre_familiar, provisional, fusionada_en_id")
     .is("fusionada_en_id", null);
   if (personas.error) {
-    return { faltaTabla: false, error: "No se ha podido leer el árbol.", aviso: null, dibujo: null };
+    return { faltaTabla: false, error: "No se ha podido leer el árbol.", aviso: null, dibujo: null, retratos: {} };
   }
 
   const fichas = (personas.data ?? []).map(personaDe);
@@ -64,10 +69,63 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
     parejas.push({ personaAId: fila.persona_a_id, personaBId: fila.persona_b_id });
   }
 
+  const dibujo = dibujarArbol(fichas, filas, parejas, focoId);
+  const retratos = await retratosDelArbol(
+    cliente,
+    dibujo.tarjetas.map((tarjeta) => tarjeta.id),
+  );
   return {
     faltaTabla: false,
     error: null,
     aviso: null,
-    dibujo: dibujarArbol(fichas, filas, parejas, focoId),
+    dibujo,
+    retratos,
   };
+}
+
+async function retratosDelArbol(cliente: SupabaseClient, personaIds: string[]): Promise<Record<string, string>> {
+  if (personaIds.length === 0) return {};
+  const recuadros = await cliente
+    .from("recuadros")
+    .select("id, foto_id, creado_en")
+    .eq("clase", "foto")
+    .eq("estado", "activo");
+  if (recuadros.error || !recuadros.data?.length) return {};
+
+  const ids = recuadros.data.map((fila) => fila.id);
+  const opiniones = await cliente
+    .from("identificaciones")
+    .select("recuadro_id, persona_id, estado")
+    .in("recuadro_id", ids)
+    .neq("estado", "descartada");
+  if (opiniones.error) return {};
+
+  const porRecuadro = new Map<string, OpinionRetrato[]>();
+  for (const fila of opiniones.data ?? []) {
+    if (fila.estado !== "aceptada" && fila.estado !== "provisional") continue;
+    const lista = porRecuadro.get(fila.recuadro_id) ?? [];
+    lista.push({ personaId: fila.persona_id, estado: fila.estado });
+    porRecuadro.set(fila.recuadro_id, lista);
+  }
+
+  const marcas: MarcaRetrato[] = recuadros.data.map((fila) => ({
+    fotoId: fila.foto_id,
+    clase: "foto",
+    orden: typeof fila.creado_en === "string" ? fila.creado_en : "",
+    opiniones: porRecuadro.get(fila.id) ?? [],
+  }));
+  const elegidos = elegirRetratos(personaIds, marcas);
+  const fotoIds = [...new Set(Object.values(elegidos))];
+  if (fotoIds.length === 0) return {};
+
+  const fotos = await cliente.from("fotos").select("id, ruta_original").in("id", fotoIds);
+  if (fotos.error || !fotos.data?.length) return {};
+  const conUrl = await conEnlaceTemporal(cliente, fotos.data);
+  const urlPorFoto = new Map(conUrl.map((foto) => [foto.id, foto.url]));
+  const retratos: Record<string, string> = {};
+  for (const [personaId, fotoId] of Object.entries(elegidos)) {
+    const url = urlPorFoto.get(fotoId);
+    if (url) retratos[personaId] = url;
+  }
+  return retratos;
 }
