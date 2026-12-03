@@ -24,9 +24,18 @@ export default async function GuiaPage() {
         </p>
         <p className="mt-3 text-lg leading-relaxed">
           Si sale una sola persona, nombra la foto entera. Si salen varias, marca un punto en cada
-          una y ponle su nombre. Se pueden ordenar por fecha, por persona o por lugar. Las que no
-          tienen ese dato van al final. Arriba se ve cuántas faltan por nombrar: se pueden ver solo
-          esas, y volver a ver todas. Si ya hay un nombre pero falta alguien, la foto sigue ahí.
+          una y ponle su nombre. El círculo de un punto es solo el borde: el centro se ve.
+        </p>
+        <p className="mt-3 text-lg leading-relaxed">
+          Se ordenan con Por fecha, Por persona o Por lugar. Las que no tienen ese dato van al final.
+        </p>
+        <p className="mt-3 text-lg leading-relaxed">
+          Arriba dice cuántas faltan por nombrar. Ver solo esas las enseña, y se puede volver a ver
+          todas. Si ya hay un nombre pero no están todos, la foto dice Falta alguien.
+        </p>
+        <p className="mt-3 text-lg leading-relaxed">
+          Al subirla, y en el pie, está Cuánta gente sale. Ese número no se ve en el álbum. Si es
+          mayor que los nombres puestos, sigue faltando alguien. En blanco, basta con un nombre.
         </p>
       </section>
 
