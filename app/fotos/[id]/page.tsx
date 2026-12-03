@@ -7,6 +7,7 @@ import { clienteDelArchivo } from "@/lib/archivo";
 import { cargarIdentificacion } from "@/lib/cargar-marcas";
 import { conEnlaceTemporal } from "@/lib/enlaces";
 import { formatearDiaDeArchivo, textoDeFecha } from "@/lib/fechas";
+import { numeroGuardado } from "@/lib/gente";
 import {
   etiquetaTipo,
   formatearTamano,
@@ -71,6 +72,12 @@ export default async function FotoPage({ params, searchParams }: Props) {
     );
   }
 
+  const genteFila = await clienteDelArchivo(sesion)
+    .from("fotos")
+    .select("cuanta_gente")
+    .eq("id", foto.id)
+    .maybeSingle();
+  const cuantaGente = genteFila.error ? null : numeroGuardado(genteFila.data?.cuanta_gente);
   const [conUrl] = await conEnlaceTemporal(sesion.supabase, [foto]);
   const identificacion = await cargarIdentificacion(clienteDelArchivo(sesion), foto.id);
   const titulo = tituloDeFoto(foto);
@@ -130,7 +137,7 @@ export default async function FotoPage({ params, searchParams }: Props) {
       </div>
 
       <div className="mt-12 max-w-2xl border-t border-line pt-8">
-        <FormularioPie foto={foto} />
+        <FormularioPie foto={{ ...foto, cuanta_gente: cuantaGente }} />
       </div>
 
       {puedeQuitar ? (

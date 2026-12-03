@@ -16,6 +16,7 @@ export function FormularioPie({
     anio_toma: number | null;
     mes_toma: number | null;
     dia_toma: number | null;
+    cuanta_gente: number | null;
   };
 }) {
   const [estado, accion, pendiente] = useActionState(editarPie, null);
@@ -24,6 +25,7 @@ export function FormularioPie({
   const [dia, setDia] = useState(foto.dia_toma ? String(foto.dia_toma) : "");
   const [titulo, setTitulo] = useState(foto.titulo ?? "");
   const [lugar, setLugar] = useState(foto.lugar ?? "");
+  const [gente, setGente] = useState(foto.cuanta_gente ? String(foto.cuanta_gente) : "");
   const [descripcion, setDescripcion] = useState(foto.descripcion ?? "");
 
   return (
@@ -52,6 +54,20 @@ export function FormularioPie({
       <label className={etiqueta}>
         Lugar
         <input name="lugar" value={lugar} onChange={(evento) => setLugar(evento.target.value)} className={campo} />
+      </label>
+      <label className={etiqueta}>
+        Cuánta gente sale
+        <span className="mt-1 block font-normal text-ink-soft">
+          Si lo dejas en blanco, con un nombre basta. Si escribes un número, falta alguien hasta
+          llegar a él. No se enseña en el álbum.
+        </span>
+        <input
+          name="cuanta_gente"
+          inputMode="numeric"
+          value={gente}
+          onChange={(evento) => setGente(evento.target.value)}
+          className={campo}
+        />
       </label>
       <CamposFecha
         idPrefijo={`pie-${foto.id}`}

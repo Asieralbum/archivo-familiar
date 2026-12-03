@@ -21,6 +21,7 @@ import {
 } from "@/lib/fotos";
 import { huellaSha256 } from "@/lib/huella";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
+import { leerCuantaGente } from "@/lib/gente";
 import { leerFechaDeFormulario, leerTextoOpcional } from "@/lib/validar";
 
 type Elemento = {
@@ -39,6 +40,7 @@ type Elemento = {
   dia: string;
   lugar: string;
   titulo: string;
+  gente: string;
   fechaDeCamara: boolean;
   huella?: string;
   duplicada?: string;
@@ -149,6 +151,7 @@ export function FormularioSubida() {
         dia: "",
         lugar: "",
         titulo: "",
+        gente: "",
         fechaDeCamara: false,
         decision: "subir",
       };
@@ -244,18 +247,21 @@ export function FormularioSubida() {
       const titulo = leerTextoOpcional(item.titulo, 200, "El título");
       const lugarPropio = leerTextoOpcional(item.lugar, 200, "El lugar");
       const lugarCompartido = leerTextoOpcional(lugarComun, 200, "El lugar");
+      const gente = leerCuantaGente(item.gente);
       if (!fecha.ok) {
         actualizar(item.clave, { estado: "error", error: fecha.error });
         continue;
       }
-      if (!titulo.ok || !lugarPropio.ok || !lugarCompartido.ok) {
+      if (!titulo.ok || !lugarPropio.ok || !lugarCompartido.ok || !gente.ok) {
         const fallo = !titulo.ok
           ? titulo.error
           : !lugarPropio.ok
             ? lugarPropio.error
-            : lugarCompartido.ok
-              ? "Revisa el título y el lugar."
-              : lugarCompartido.error;
+            : !lugarCompartido.ok
+              ? lugarCompartido.error
+              : !gente.ok
+                ? gente.error
+                : "Revisa el título y el lugar.";
         actualizar(item.clave, { estado: "error", error: fallo });
         continue;
       }
@@ -301,6 +307,7 @@ export function FormularioSubida() {
         lugar: lugarPropio.valor ?? lugarCompartido.valor,
         titulo: titulo.valor,
         huella: item.huella,
+        cuantaGente: gente.valor,
       });
 
       if ("error" in anotada) {
@@ -470,6 +477,19 @@ export function FormularioSubida() {
                           <input
                             value={item.lugar}
                             onChange={(evento) => actualizar(item.clave, { lugar: evento.target.value })}
+                            className={campo}
+                          />
+                        </label>
+                        <label className={etiqueta}>
+                          Cuánta gente sale
+                          <span className="mt-1 block font-normal text-ink-soft">
+                            Si lo dejas en blanco, con un nombre basta. Si escribes un número, falta
+                            alguien hasta llegar a él. No se enseña en el álbum.
+                          </span>
+                          <input
+                            inputMode="numeric"
+                            value={item.gente}
+                            onChange={(evento) => actualizar(item.clave, { gente: evento.target.value })}
                             className={campo}
                           />
                         </label>

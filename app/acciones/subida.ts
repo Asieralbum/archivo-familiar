@@ -7,6 +7,7 @@ import { huellaValida } from "@/lib/huella";
 import { claveDeServicioConfigurada } from "@/lib/env";
 import { esSesionLista, leerSesion } from "@/lib/sesion";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { faltaColumnaDeGente, leerCuantaGente } from "@/lib/gente";
 import { esUuid } from "@/lib/validar";
 
 const SIN_PERMISO = "No se ha conseguido permiso para guardar el original.";
@@ -28,6 +29,7 @@ type FichaNueva = {
   lugar: string | null;
   titulo: string | null;
   huella: string;
+  cuantaGente: number | null;
 };
 
 function esTipo(valor: string): valor is TipoImagen {
@@ -133,10 +135,10 @@ export async function anotarFoto(entrada: FichaNueva): Promise<{ ok: true } | { 
   const titulo = textoONull(entrada.titulo, 200);
   const lugar = textoONull(entrada.lugar, 200);
   if (titulo === undefined || lugar === undefined) return { error: SIN_FICHA };
+  const gente = leerCuantaGente(entrada.cuantaGente === null ? "" : String(entrada.cuantaGente));
+  if (!gente.ok) return { error: SIN_FICHA };
 
-  const { error } = await crearClienteAdmin()
-    .from("fotos")
-    .insert({
+  const fila: Record<string, unknown> = {
       id: entrada.id,
       ruta_original: entrada.ruta,
       ruta_vista_previa: null,
@@ -155,8 +157,16 @@ export async function anotarFoto(entrada: FichaNueva): Promise<{ ok: true } | { 
       huella: entrada.huella,
       subida_por: sesion.usuarioId,
       actualizada_por: sesion.usuarioId,
-    });
+    };
+  if (gente.valor !== null) fila.cuanta_gente = gente.valor;
 
+  const { error } = await crearClienteAdmin().from("fotos").insert(fila);
+
+  if (error && faltaColumnaDeGente(error)) {
+    return {
+      error: "Todavía no se puede anotar cuánta gente. Hay que prepararlo una vez en Supabase.",
+    };
+  }
   if (error) return { error: SIN_FICHA };
   return { ok: true };
 }
