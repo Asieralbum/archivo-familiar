@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   descartarMarca,
   marcarPunto,
@@ -197,6 +197,7 @@ export function IdentificarFoto({
   marcas,
   personas,
   faltaTabla,
+  children,
 }: {
   fotoId: string;
   url: string | null;
@@ -206,6 +207,7 @@ export function IdentificarFoto({
   marcas: Marca[];
   personas: PersonaResumen[];
   faltaTabla: boolean;
+  children?: ReactNode;
 }) {
   const [marcando, setMarcando] = useState(false);
   const [punto, setPunto] = useState<{ x: number; y: number } | null>(null);
@@ -286,6 +288,7 @@ export function IdentificarFoto({
         {marcando ? (
           <p className="mt-3 text-ink-soft">Pulsa la foto sobre la persona. El archivo no se modifica.</p>
         ) : null}
+        {children}
       </div>
 
       <section className="space-y-4">

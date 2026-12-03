@@ -112,39 +112,39 @@ export default async function FotoPage({ params, searchParams }: Props) {
           marcas={identificacion.marcas}
           personas={identificacion.personas}
           faltaTabla={identificacion.faltaTabla}
-        />
-      </div>
+        >
+          <div className="mt-8">
+            <h1 className="font-serif text-5xl leading-tight">{titulo}</h1>
+            <p className="mt-3 text-lg text-ink-soft">{fecha ?? "No hay fecha anotada."}</p>
+            {foto.lugar ? <p className="mt-1 text-lg">{foto.lugar}</p> : null}
+            {foto.descripcion ? (
+              <p className="mt-6 whitespace-pre-wrap text-lg leading-relaxed">{foto.descripcion}</p>
+            ) : null}
+            <p className="mt-6 text-ink-soft">{fraseSubida}</p>
+            {pieTocado(foto.creado_en, foto.actualizado_en) ? (
+              <p className="text-ink-soft">
+                El pie lo actualizó {editor}
+                {diaPie ? `, el ${diaPie}` : ""}.
+              </p>
+            ) : null}
+            <p className="mt-2 text-sm text-ink-soft">
+              {etiquetaTipo(foto.tipo)} · {foto.ancho_px.toLocaleString("es-ES")} ×{" "}
+              {foto.alto_px.toLocaleString("es-ES")} · {formatearTamano(foto.tamano_bytes)}
+              {foto.orientacion ? ` · giro de cámara ${foto.orientacion}°` : ""}
+            </p>
+          </div>
 
-      <div className="mt-8 max-w-2xl">
-        <h1 className="font-serif text-5xl leading-tight">{titulo}</h1>
-        <p className="mt-3 text-lg text-ink-soft">{fecha ?? "No hay fecha anotada."}</p>
-        {foto.lugar ? <p className="mt-1 text-lg">{foto.lugar}</p> : null}
-        {foto.descripcion ? (
-          <p className="mt-6 whitespace-pre-wrap text-lg leading-relaxed">{foto.descripcion}</p>
-        ) : null}
-        <p className="mt-6 text-ink-soft">{fraseSubida}</p>
-        {pieTocado(foto.creado_en, foto.actualizado_en) ? (
-          <p className="text-ink-soft">
-            El pie lo actualizó {editor}
-            {diaPie ? `, el ${diaPie}` : ""}.
-          </p>
-        ) : null}
-        <p className="mt-2 text-sm text-ink-soft">
-          {etiquetaTipo(foto.tipo)} · {foto.ancho_px.toLocaleString("es-ES")} ×{" "}
-          {foto.alto_px.toLocaleString("es-ES")} · {formatearTamano(foto.tamano_bytes)}
-          {foto.orientacion ? ` · giro de cámara ${foto.orientacion}°` : ""}
-        </p>
-      </div>
+          <div className="mt-12 border-t border-line pt-8">
+            <FormularioPie foto={{ ...foto, cuanta_gente: cuantaGente }} />
+          </div>
 
-      <div className="mt-12 max-w-2xl border-t border-line pt-8">
-        <FormularioPie foto={{ ...foto, cuanta_gente: cuantaGente }} />
+          {puedeQuitar ? (
+            <div className="mt-10 border-t border-line pt-8">
+              <QuitarFoto id={foto.id} titulo={titulo} />
+            </div>
+          ) : null}
+        </IdentificarFoto>
       </div>
-
-      {puedeQuitar ? (
-        <div className="mt-10 max-w-2xl border-t border-line pt-8">
-          <QuitarFoto id={foto.id} titulo={titulo} />
-        </div>
-      ) : null}
     </main>
   );
 }
