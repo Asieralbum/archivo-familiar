@@ -24,7 +24,8 @@ export default async function GuiaPage() {
         </p>
         <p className="mt-3 text-lg leading-relaxed">
           Si sale una sola persona, nombra la foto entera. Si salen varias, marca un punto en cada
-          una y ponle su nombre.
+          una y ponle su nombre. Arriba se ve cuántas faltan por nombrar: se pueden ver solo esas,
+          y volver a ver todas.
         </p>
       </section>
 
