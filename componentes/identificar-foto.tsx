@@ -265,14 +265,15 @@ export function IdentificarFoto({
                 className="pointer-events-none absolute z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
                 style={{ left: `${marca.x * 100}%`, top: `${marca.y * 100}%` }}
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-clay text-sm font-semibold text-white shadow">
+                <span className="absolute left-1.5 top-1.5 h-8 w-8 rounded-full border-[3px] border-clay bg-transparent ring-2 ring-white" />
+                <span className="absolute right-0 top-0 text-xs font-semibold leading-none text-clay [text-shadow:0_0_3px_#fff,0_0_3px_#fff]">
                   {indice + 1}
                 </span>
               </span>
             ))}
             {punto ? (
               <span
-                className="pointer-events-none absolute z-10 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-gold shadow"
+                className="pointer-events-none absolute z-10 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-gold bg-transparent ring-2 ring-white"
                 style={{ left: `${punto.x * 100}%`, top: `${punto.y * 100}%` }}
               />
             ) : null}
