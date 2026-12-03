@@ -9,6 +9,7 @@ const ENLACES = [
   { href: "/personas", etiqueta: "Personas" },
   { href: "/arbol", etiqueta: "Árbol" },
   { href: "/familia", etiqueta: "Familia" },
+  { href: "/guia", etiqueta: "Guía" },
 ];
 
 function activo(ruta: string, href: string) {
