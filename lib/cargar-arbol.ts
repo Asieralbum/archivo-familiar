@@ -19,8 +19,20 @@ function personaDe(fila: {
   apellidos: string | null;
   nombre_familiar: string | null;
   provisional: boolean;
+  anio_nacimiento: number | null;
+  mes_nacimiento: number | null;
+  dia_nacimiento: number | null;
 }): PersonaArbol {
-  return { id: fila.id, nombre: nombrePersona(fila), provisional: fila.provisional };
+  return {
+    id: fila.id,
+    nombre: nombrePersona(fila),
+    provisional: fila.provisional,
+    nacimiento: {
+      anio: fila.anio_nacimiento,
+      mes: fila.mes_nacimiento,
+      dia: fila.dia_nacimiento,
+    },
+  };
 }
 
 export async function cargarArbol(cliente: SupabaseClient, focoId: string | null): Promise<ArbolCargado> {
@@ -48,7 +60,7 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
   }
   const personas = await cliente
     .from("personas")
-    .select("id, nombre, apellidos, nombre_familiar, provisional, fusionada_en_id")
+    .select("id, nombre, apellidos, nombre_familiar, provisional, fusionada_en_id, anio_nacimiento, mes_nacimiento, dia_nacimiento")
     .is("fusionada_en_id", null);
   if (personas.error) {
     return { faltaTabla: false, error: "No se ha podido leer el árbol.", aviso: null, dibujo: null, retratos: {} };

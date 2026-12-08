@@ -55,7 +55,8 @@ function ArbolListo({ dibujo, retratos }: { dibujo: ArbolDibujado; retratos: Rec
         Las parejas van juntas y los hijos, debajo. Si alguien tuvo más de una, queda en el centro
         y cada pareja a un lado. Cada hijo baja de la pareja con la que se tuvo. La raya llega a
         los dos padres cuando constan los dos, y a uno solo cuando consta uno. Los hermanos salen
-        al lado, porque comparten padre o madre. Desde quien se mire, los padres son los mismos.
+        al lado, de mayor a menor. Quien no tiene fecha de nacimiento va al final, y entre ellos por
+        el nombre. Desde quien se mire, los padres son los mismos.
         Para cambiar un parentesco, abre la ficha.
       </p>
 

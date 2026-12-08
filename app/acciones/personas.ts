@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { clienteDelArchivo } from "@/lib/archivo";
 import { esSesionLista, leerSesion } from "@/lib/sesion";
-import { esUuid } from "@/lib/validar";
+import { esUuid, leerFechaDeFormulario } from "@/lib/validar";
 
 type Estado = { error: string } | null;
 
@@ -27,6 +27,37 @@ function mensajeDeBase(error: { message?: string; code?: string } | null): strin
   const texto = error?.message ?? "";
   if (texto.startsWith("No ") || texto.startsWith("No puedes")) return texto;
   return "No se ha podido borrar la ficha.";
+}
+
+export async function guardarNacimiento(_estado: Estado, formulario: FormData): Promise<Estado> {
+  const sesion = await leerSesion();
+  if (!esSesionLista(sesion)) return { error: "No se ha podido comprobar la sesión." };
+
+  const id = String(formulario.get("id") ?? "");
+  if (!esUuid(id)) return { error: "No encontramos a esa persona." };
+
+  const fecha = leerFechaDeFormulario(
+    String(formulario.get("anio") ?? ""),
+    String(formulario.get("mes") ?? ""),
+    String(formulario.get("dia") ?? ""),
+  );
+  if (!fecha.ok) return { error: fecha.error };
+
+  const { error } = await clienteDelArchivo(sesion)
+    .from("personas")
+    .update({
+      anio_nacimiento: fecha.fecha.anio,
+      mes_nacimiento: fecha.fecha.mes,
+      dia_nacimiento: fecha.fecha.dia,
+      actualizada_por: sesion.usuarioId,
+    })
+    .eq("id", id);
+  if (error) return { error: "No se ha podido guardar la fecha." };
+
+  revalidatePath(`/personas/${id}`);
+  revalidatePath("/personas");
+  revalidatePath("/arbol");
+  redirect(`/personas/${id}?fecha=1`);
 }
 
 export async function borrarPersona(_estado: Estado, formulario: FormData): Promise<Estado> {

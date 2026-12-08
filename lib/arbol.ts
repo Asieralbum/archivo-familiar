@@ -1,3 +1,4 @@
+import type { FechaParcial } from "@/lib/fechas";
 import type { TipoFiliacion } from "@/lib/parentesco";
 
 export const ANCHO_TARJETA = 204;
@@ -18,6 +19,7 @@ export type PersonaArbol = {
   id: string;
   nombre: string;
   provisional: boolean;
+  nacimiento?: FechaParcial | null;
 };
 
 export type FiliacionArbol = {
@@ -101,6 +103,33 @@ function compararNombres(nombres: Map<string, string>, a: string, b: string): nu
   return a.localeCompare(b);
 }
 
+function tieneNacimiento(fecha: FechaParcial | null | undefined): fecha is FechaParcial {
+  return Boolean(fecha && (fecha.anio !== null || fecha.mes !== null || fecha.dia !== null));
+}
+
+/** De mayor a menor. Sin fecha, al final. A igual fecha, o sin ella, por el nombre. */
+function compararNacimiento(
+  fechas: Map<string, FechaParcial | null>,
+  nombres: Map<string, string>,
+  a: string,
+  b: string,
+): number {
+  const fa = fechas.get(a) ?? null;
+  const fb = fechas.get(b) ?? null;
+  const ta = tieneNacimiento(fa);
+  const tb = tieneNacimiento(fb);
+  if (ta !== tb) return ta ? -1 : 1;
+  if (ta && tb) {
+    const partes: (keyof FechaParcial)[] = ["anio", "mes", "dia"];
+    for (const parte of partes) {
+      const va = fa[parte];
+      const vb = fb[parte];
+      if (va !== null && vb !== null && va !== vb) return va - vb;
+    }
+  }
+  return compararNombres(nombres, a, b);
+}
+
 function anchoDe(cantidad: number): number {
   if (cantidad <= 0) return ANCHO_TARJETA;
   return cantidad * ANCHO_TARJETA + (cantidad - 1) * SEPARACION_PAREJA;
@@ -173,7 +202,8 @@ function vacio(): ArbolDibujado {
 
 /**
  * Dibujo por generaciones a partir de filiaciones y uniones.
- * Los hermanos no se guardan: salen al lado porque cuelgan de los mismos padres.
+ * Los hermanos no se guardan: salen al lado porque cuelgan de los mismos padres,
+ * de mayor a menor. Quien no tiene fecha de nacimiento va al final, y entre ellos por el nombre.
  * Quien tiene varias parejas queda en el centro, una a cada lado. Cada hijo se coloca
  * bajo los padres con los que consta, no bajo las otras parejas.
  * Un tercer progenitor, o uno de crianza cuando ya hay dos, se queda en la ficha.
@@ -186,7 +216,9 @@ export function dibujarArbol(
 ): ArbolDibujado {
   const porId = new Map(personas.map((persona) => [persona.id, persona]));
   const nombres = new Map(personas.map((persona) => [persona.id, persona.nombre]));
+  const fechas = new Map(personas.map((persona) => [persona.id, persona.nacimiento ?? null]));
   const comparar = (a: string, b: string) => compararNombres(nombres, a, b);
+  const porEdad = (a: string, b: string) => compararNacimiento(fechas, nombres, a, b);
   const conocidas = new Set(porId.keys());
 
   const filas = filiaciones.filter(
@@ -403,7 +435,22 @@ export function dibujarArbol(
     return [...ids].map((id) => centroPersona(id)).filter((centro): centro is number => centro !== null);
   };
 
-  const compararHogar = (a: Hogar, b: Hogar) => comparar(a.personas[0], b.personas[0]);
+  const quienCuenta = (hogar: Hogar, todos: Hogar[]): string => {
+    const candidatos = hogar.personas.filter((id) => sangre.has(id));
+    const lista = candidatos.length > 0 ? candidatos : hogar.personas;
+    if (lista.length === 1) return lista[0];
+    const otros = new Set(todos.filter((item) => item !== hogar).flatMap((item) => item.personas));
+    const compartido = lista.find((id) => {
+      const padres = new Set(padresDe.get(id) ?? []);
+      if (padres.size === 0) return false;
+      for (const otro of otros) {
+        if ((padresDe.get(otro) ?? []).some((padre) => padres.has(padre))) return true;
+      }
+      return false;
+    });
+    return compartido ?? lista[0];
+  };
+  const compararHogar = (a: Hogar, b: Hogar, todos: Hogar[]) => porEdad(quienCuenta(a, todos), quienCuenta(b, todos));
   niveles.forEach((nivel, indice) => {
     const deNivel = hogares.filter((hogar) => hogar.generacion === nivel);
     for (const hogar of deNivel) {
@@ -411,7 +458,7 @@ export function dibujarArbol(
     }
     if (indice === 0) {
       let x = MARGEN;
-      for (const hogar of deNivel.slice().sort(compararHogar)) {
+      for (const hogar of deNivel.slice().sort((a, b) => compararHogar(a, b, deNivel))) {
         hogar.x = x;
         x += hogar.ancho + SEPARACION_HOGAR;
       }
@@ -429,7 +476,7 @@ export function dibujarArbol(
     }
     const listaGrupos: Grupo[] = [];
     for (const [clave, miembros] of grupos) {
-      miembros.sort(compararHogar);
+      miembros.sort((a, b) => compararHogar(a, b, miembros));
       const ancho = miembros.reduce((suma, hogar) => suma + hogar.ancho, 0) + SEPARACION_HOGAR * Math.max(0, miembros.length - 1);
       const centros = centrosDePadres(miembros);
       const centro = centros.length
@@ -489,7 +536,7 @@ export function dibujarArbol(
     hijosPorPadres.set(clave, lista);
   }
   for (const [clave, hijos] of hijosPorPadres) {
-    trazos.push({ tipo: "filiacion", padres: clave.split("|"), hijos: hijos.sort(comparar) });
+    trazos.push({ tipo: "filiacion", padres: clave.split("|"), hijos: hijos.sort(porEdad) });
   }
 
   const derecha = tarjetas.reduce((maximo, tarjeta) => Math.max(maximo, tarjeta.x + tarjeta.ancho), 0);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BorrarPersona } from "@/componentes/borrar-persona";
 import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-fotos";
+import { FormularioNacimiento } from "@/componentes/formulario-nacimiento";
 import { Parentesco } from "@/componentes/parentesco";
 import { clienteDelArchivo } from "@/lib/archivo";
 import { cargarParentesco } from "@/lib/cargar-parentesco";
@@ -13,7 +14,10 @@ import { nombrePersona } from "@/lib/marcas";
 import { esSesionLista, leerSesion } from "@/lib/sesion";
 import { esUuid } from "@/lib/validar";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ fecha?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -28,10 +32,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: nombrePersona(data) };
 }
 
-export default async function PersonaPage({ params }: Props) {
+export default async function PersonaPage({ params, searchParams }: Props) {
   const sesion = await leerSesion();
   if (!esSesionLista(sesion)) return null;
   const { id } = await params;
+  const fechaAvisada = (await searchParams).fecha;
+  const fechaGuardada = fechaAvisada === "1" || (Array.isArray(fechaAvisada) && fechaAvisada.includes("1"));
   if (!esUuid(id)) {
     return (
       <main>
@@ -43,7 +49,7 @@ export default async function PersonaPage({ params }: Props) {
   const cliente = clienteDelArchivo(sesion);
   const { data: persona, error } = await cliente
     .from("personas")
-    .select("id, nombre, apellidos, nombre_familiar, provisional")
+    .select("id, nombre, apellidos, nombre_familiar, provisional, anio_nacimiento, mes_nacimiento, dia_nacimiento")
     .eq("id", id)
     .maybeSingle();
 
@@ -122,6 +128,13 @@ export default async function PersonaPage({ params }: Props) {
           Ver en el árbol
         </Link>
       </p>
+      {fechaGuardada ? <p className="mt-6 text-lg">Fecha guardada.</p> : null}
+      <FormularioNacimiento
+        id={id}
+        anio={persona.anio_nacimiento}
+        mes={persona.mes_nacimiento}
+        dia={persona.dia_nacimiento}
+      />
       <div className="mt-10">
         <Parentesco personaId={id} datos={parentesco} />
       </div>

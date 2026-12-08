@@ -12,9 +12,10 @@ import {
   type TarjetaArbol,
   type UnionArbol,
 } from "./arbol";
+import type { FechaParcial } from "./fechas";
 
-function persona(id: string, nombre = id): PersonaArbol {
-  return { id, nombre, provisional: false };
+function persona(id: string, nombre = id, nacimiento?: FechaParcial | null): PersonaArbol {
+  return { id, nombre, provisional: false, nacimiento: nacimiento ?? null };
 }
 
 function padre(progenitorId: string, hijoId: string, tipo: FiliacionArbol["tipo"] = "registrada"): FiliacionArbol {
@@ -256,6 +257,37 @@ test("los hijos de cada pareja no comparten la barra", () => {
     horizontales.some((segmento) => xs.every((x) => cubre(segmento, x)));
   assert.equal(barraDe(deJuanX), true);
   assert.equal(barraDe(deJoseX), true);
+});
+
+test("los hermanos y los hijos van de mayor a menor, y sin fecha al final", () => {
+  const fecha = (anio: number, mes: number | null = null, dia: number | null = null): FechaParcial => ({
+    anio,
+    mes,
+    dia,
+  });
+  const personas = [
+    persona("madre", "Madre"),
+    persona("padre", "Padre"),
+    persona("zora", "Zora", fecha(1930)),
+    persona("aaron", "Aaron"),
+    persona("carlos", "Carlos", fecha(1950, 6, 1)),
+    persona("elena", "Elena", fecha(1920, 5, 1)),
+    persona("ines", "Inés", fecha(1920, 1, 2)),
+    persona("diaz", "Díaz"),
+  ];
+  const hijos = ["zora", "aaron", "carlos", "elena", "ines", "diaz"];
+  const dibujo = dibujarArbol(
+    personas,
+    hijos.flatMap((hijo) => [padre("madre", hijo), padre("padre", hijo)]),
+    [union("madre", "padre")],
+    "zora",
+  );
+  const x = (id: string) => tarjeta(dibujo, id).x;
+  assert.ok(x("ines") < x("elena"));
+  assert.ok(x("elena") < x("zora"));
+  assert.ok(x("zora") < x("carlos"));
+  assert.ok(x("carlos") < x("aaron"));
+  assert.ok(x("aaron") < x("diaz"));
 });
 
 test("los abuelos quedan por encima y un tío en la fila de los padres", () => {

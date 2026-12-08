@@ -44,8 +44,9 @@ export default async function GuiaPage() {
         <p className="mt-3 text-lg leading-relaxed">
           En <Link href="/personas" className={enlace}>Personas</Link> se anotan los nombres. El mismo
           nombre se puede poner en muchas fotos. Esa persona no necesita una cuenta para salir en el
-          álbum. Al final de su ficha está Borrar esta ficha. Pregunta dos veces. Se van los
-          parentescos y las marcas de su nombre. Las fotos se quedan.
+          álbum. Debajo del nombre está la fecha de nacimiento. El año, el mes o el día pueden
+          quedarse en blanco. Al final de su ficha está Borrar esta ficha. Pregunta dos veces. Se van
+          los parentescos y las marcas de su nombre. Las fotos se quedan.
         </p>
       </section>
 
@@ -63,7 +64,9 @@ export default async function GuiaPage() {
         <p className="mt-3 text-lg leading-relaxed">
           <Link href="/arbol" className={enlace}>Árbol</Link> dibuja lo que ya está anotado. Quien
           tuvo más de una pareja queda en el centro, con una a cada lado. Cada hijo baja de la
-          pareja con la que se tuvo. Arriba se elige desde quién mirarlo. Los padres no cambian.
+          pareja con la que se tuvo. Los hermanos y los hijos van de mayor a menor. Quien no tiene
+          fecha va al final, y entre ellos por el nombre. Arriba se elige desde quién mirarlo. Los
+          padres no cambian.
         </p>
       </section>
 

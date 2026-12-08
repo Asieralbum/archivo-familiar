@@ -10,6 +10,7 @@ export function CamposFecha({
   dia,
   onChange,
   conNombres = false,
+  leyenda = "Fecha de la escena",
 }: {
   idPrefijo: string;
   anio: string;
@@ -17,10 +18,11 @@ export function CamposFecha({
   dia: string;
   onChange: (campo: "anio" | "mes" | "dia", valor: string) => void;
   conNombres?: boolean;
+  leyenda?: string;
 }) {
   return (
     <fieldset>
-      <legend className={etiqueta}>Fecha de la escena</legend>
+      <legend className={etiqueta}>{leyenda}</legend>
       <p className="mt-1 text-sm text-ink-soft">El año, el mes o el día pueden quedarse en blanco.</p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr_6rem]">
         <label className={etiqueta}>
