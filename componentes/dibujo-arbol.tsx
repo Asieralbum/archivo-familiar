@@ -1,15 +1,57 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { segmentosDeArbol, type ArbolDibujado } from "@/lib/arbol";
+import { botonSecundario } from "@/componentes/estilos";
+
+const MINIMO = 0.5;
+const MAXIMO = 2.5;
+
+function limitar(valor: number): number {
+  return Math.min(MAXIMO, Math.max(MINIMO, valor));
+}
 
 export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retratos: Record<string, string> }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [escala, setEscala] = useState(1);
+  const enElTope = escala >= MAXIMO - 0.01;
+  const enElSuelo = escala <= MINIMO + 0.01;
+  const enNormal = Math.abs(escala - 1) < 0.01;
+
+  useEffect(() => {
+    const nodo = caja.current;
+    if (!nodo) return;
+    const alGirar = (evento: WheelEvent) => {
+      evento.preventDefault();
+      const factor = Math.exp(-evento.deltaY * 0.0015);
+      setEscala((actual) => limitar(actual * factor));
+    };
+    nodo.addEventListener("wheel", alGirar, { passive: false });
+    return () => nodo.removeEventListener("wheel", alGirar);
+  }, []);
+
   if (dibujo.tarjetas.length === 0 || !dibujo.foco) return null;
   const segmentos = segmentosDeArbol(dibujo);
 
   return (
-    <div className="overflow-x-auto pb-2">
+    <div>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={botonSecundario} onClick={() => setEscala((actual) => limitar(actual * 1.25))} disabled={enElTope}>
+          Acercar
+        </button>
+        <button type="button" className={botonSecundario} onClick={() => setEscala((actual) => limitar(actual / 1.25))} disabled={enElSuelo}>
+          Alejar
+        </button>
+        <button type="button" className={botonSecundario} onClick={() => setEscala(1)} disabled={enNormal}>
+          Tamaño normal
+        </button>
+      </div>
+      <p className="mt-3 text-ink-soft">La rueda del ratón, encima del dibujo, acerca o aleja.</p>
+      <div ref={caja} className="mt-4 overflow-x-auto pb-2">
       <svg
-        width={dibujo.ancho}
-        height={dibujo.alto}
+        width={dibujo.ancho * escala}
+        height={dibujo.alto * escala}
         viewBox={`0 0 ${dibujo.ancho} ${dibujo.alto}`}
         role="img"
         aria-label={`Árbol de ${dibujo.foco.nombre}`}
@@ -85,6 +127,7 @@ export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retra
           </foreignObject>
         ))}
       </svg>
+      </div>
     </div>
   );
 }

@@ -66,8 +66,9 @@ export default async function GuiaPage() {
           <Link href="/arbol" className={enlace}>Árbol</Link> dibuja lo que ya está anotado. Quien
           tuvo más de una pareja queda en el centro, con una a cada lado. Cada hijo baja de la
           pareja con la que se tuvo. Los hermanos y los hijos van de mayor a menor. Quien no tiene
-          fecha va al final, y entre ellos por el nombre. Arriba se elige desde quién mirarlo. Los
-          padres no cambian.
+          fecha va al final, y entre ellos por el nombre. Encima del dibujo están Acercar, Alejar y
+          Tamaño normal. La rueda del ratón, encima del dibujo, hace lo mismo. Arriba se elige desde
+          quién mirarlo. Los padres no cambian.
         </p>
       </section>
 
