@@ -107,6 +107,21 @@ export function esMedioHermano(compartidos: number): boolean {
   return compartidos === 1;
 }
 
+/** La pareja con la que esta ficha tuvo a ese hijo: el otro progenitor, si es una de sus parejas. */
+export function parejasDelHijo(
+  hijoId: string,
+  personaId: string,
+  enlaces: readonly EnlacePadre[],
+  parejas: readonly string[],
+): string[] {
+  const otros = new Set(
+    enlaces
+      .filter((enlace) => enlace.hijoId === hijoId && enlace.progenitorId !== personaId)
+      .map((enlace) => enlace.progenitorId),
+  );
+  return parejas.filter((id) => id !== personaId && otros.has(id));
+}
+
 function listaDeNombres(nombres: string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? "";
   if (nombres.length === 2) return `${nombres[0]} y ${nombres[1]}`;

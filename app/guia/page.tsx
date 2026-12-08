@@ -51,16 +51,18 @@ export default async function GuiaPage() {
       <section className="mt-12">
         <h2 className="font-serif text-3xl">Parentesco</h2>
         <p className="mt-3 text-lg leading-relaxed">
-          Abre a una persona. Ahí se anotan el padre, la madre, los hijos y la pareja. Los hermanos
-          no se escriben: aparecen solos cuando comparten padre o madre.
+          Abre a una persona. Ahí se anotan el padre, la madre y los hijos. Puede haber más de una
+          pareja. En cada hijo se elige con cuál se tuvo. Los hermanos no se escriben: aparecen
+          solos cuando comparten padre o madre.
         </p>
       </section>
 
       <section className="mt-12">
         <h2 className="font-serif text-3xl">Árbol</h2>
         <p className="mt-3 text-lg leading-relaxed">
-          <Link href="/arbol" className={enlace}>Árbol</Link> dibuja lo que ya está anotado. Las
-          parejas van juntas y los hijos, debajo. Arriba se elige desde quién mirarlo.
+          <Link href="/arbol" className={enlace}>Árbol</Link> dibuja lo que ya está anotado. Quien
+          tuvo más de una pareja queda en el centro, con una a cada lado. Cada hijo baja de la
+          pareja con la que se tuvo. Arriba se elige desde quién mirarlo. Los padres no cambian.
         </p>
       </section>
 

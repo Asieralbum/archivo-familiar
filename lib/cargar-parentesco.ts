@@ -7,6 +7,7 @@ import {
   esTipoUnion,
   faltaTablaDeParentesco,
   hermanosDe,
+  parejasDelHijo,
   type EnlacePadre,
   type TipoFiliacion,
   type TipoUnion,
@@ -24,6 +25,7 @@ export type FiliacionVisible = {
   nombre: string;
   tipo: TipoFiliacion;
   detalle: string | null;
+  conPareja: { id: string; nombre: string }[];
 };
 
 export type HermanoVisible = {
@@ -124,6 +126,7 @@ export async function cargarParentesco(cliente: SupabaseClient, personaId: strin
         nombre: nombres.get(fila.progenitor_id) ?? "Sin nombre",
         tipo: fila.tipo,
         detalle: detalleDeFiliacion(fila.tipo),
+        conPareja: [],
       });
     }
     if (fila.progenitor_id === personaId && nombres.has(fila.hijo_id)) {
@@ -133,6 +136,7 @@ export async function cargarParentesco(cliente: SupabaseClient, personaId: strin
         nombre: nombres.get(fila.hijo_id) ?? "Sin nombre",
         tipo: fila.tipo,
         detalle: detalleDeFiliacion(fila.tipo),
+        conPareja: [],
       });
     }
   }
@@ -165,6 +169,13 @@ export async function cargarParentesco(cliente: SupabaseClient, personaId: strin
       anioFin: anio(fila.anio_fin),
       lugar: typeof fila.lugar === "string" && fila.lugar.trim() ? fila.lugar.trim() : null,
     });
+  }
+
+  const idsPareja = parejas.map((pareja) => pareja.personaId);
+  for (const hijo of hijos) {
+    hijo.conPareja = parejasDelHijo(hijo.personaId, personaId, enlaces, idsPareja)
+      .map((id) => ({ id, nombre: nombres.get(id) ?? "Sin nombre" }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   }
 
   const opciones: PersonaOpcion[] = fichas

@@ -43,6 +43,7 @@ function refrescar(personaId: string, otraId?: string) {
   revalidatePath(`/personas/${personaId}`);
   if (otraId) revalidatePath(`/personas/${otraId}`);
   revalidatePath("/personas");
+  revalidatePath("/arbol");
 }
 
 async function resolverPersona(
@@ -107,12 +108,38 @@ async function fichaAbierta(cliente: SupabaseClient, personaId: string): Promise
   return null;
 }
 
+async function guardarFiliacion(
+  cliente: SupabaseClient,
+  usuarioId: string,
+  enlaces: EnlacePadre[],
+  progenitorId: string,
+  hijoId: string,
+  tipo: TipoFiliacion,
+): Promise<Resultado> {
+  if (enlaces.some((enlace) => enlace.progenitorId === progenitorId && enlace.hijoId === hijoId)) return null;
+  if (cierraCiclo(enlaces, progenitorId, hijoId)) {
+    return { error: "Eso cerraría un círculo: alguien acabaría siendo antepasado de sí mismo." };
+  }
+  const { error } = await cliente.from("filiaciones").insert({
+    progenitor_id: progenitorId,
+    hijo_id: hijoId,
+    tipo,
+    creada_por: usuarioId,
+  });
+  if (error?.code === "23505") return null;
+  const fallo = mensajeDeBase(error, "No se ha podido guardar el parentesco.");
+  if (fallo) return { error: fallo };
+  enlaces.push({ progenitorId, hijoId });
+  return null;
+}
+
 export async function anadirFiliacion(
   personaId: string,
   otroId: string,
   nombre: string,
   sentido: "progenitor" | "hijo",
   tipo: TipoFiliacion,
+  conParejaId = "",
 ): Promise<Resultado> {
   if (sentido !== "progenitor" && sentido !== "hijo") return { error: "Elige si es padre, madre o hijo." };
   if (!esTipoFiliacion(tipo)) return { error: "Elige el tipo de vínculo." };
@@ -138,20 +165,65 @@ export async function anadirFiliacion(
   if (enlaces.some((enlace) => enlace.progenitorId === progenitorId && enlace.hijoId === hijoId)) {
     return { error: "Ese vínculo ya está." };
   }
-  if (cierraCiclo(enlaces, progenitorId, hijoId)) {
-    return { error: "Eso cerraría un círculo: alguien acabaría siendo antepasado de sí mismo." };
+  const pareja = conParejaId.trim();
+  if (pareja && sentido === "hijo") {
+    if (!esUuid(pareja)) return { error: "Elige una de las parejas." };
+    if (pareja === hijoId || pareja === personaId) return { error: "Elige una de las parejas." };
+    const { data: uniones, error: errorUnion } = await cliente
+      .from("uniones")
+      .select("id")
+      .or(
+        `and(persona_a_id.eq.${personaId},persona_b_id.eq.${pareja}),and(persona_a_id.eq.${pareja},persona_b_id.eq.${personaId})`,
+      );
+    const falloUnion = mensajeDeBase(errorUnion, "No se ha podido comprobar la pareja.");
+    if (falloUnion) return { error: falloUnion };
+    if ((uniones ?? []).length === 0) return { error: "Esa persona no está anotada como pareja." };
   }
 
-  const { error } = await cliente.from("filiaciones").insert({
-    progenitor_id: progenitorId,
-    hijo_id: hijoId,
-    tipo,
-    creada_por: sesion.usuarioId,
-  });
-  if (error?.code === "23505") return { error: "Ese vínculo ya está." };
-  const fallo = mensajeDeBase(error, "No se ha podido guardar el parentesco.");
-  if (fallo) return { error: fallo };
+  const guardado = await guardarFiliacion(cliente, sesion.usuarioId, enlaces, progenitorId, hijoId, tipo);
+  if (guardado) return guardado;
+  if (pareja && sentido === "hijo") {
+    const conLaPareja = await guardarFiliacion(cliente, sesion.usuarioId, enlaces, pareja, hijoId, tipo);
+    if (conLaPareja) return conLaPareja;
+  }
   refrescar(personaId, otro.id);
+  if (pareja) refrescar(pareja);
+  return null;
+}
+
+export async function anotarParejaDelHijo(
+  personaId: string,
+  hijoId: string,
+  conParejaId: string,
+): Promise<Resultado> {
+  if (!esUuid(personaId) || !esUuid(hijoId) || !esUuid(conParejaId)) return { error: "Elige una de las parejas." };
+  if (conParejaId === personaId || conParejaId === hijoId) return { error: "Elige una de las parejas." };
+  const sesion = await leerSesion();
+  if (!esSesionLista(sesion)) return { error: "La sesión se ha cerrado. Vuelve a entrar." };
+  const cliente = clienteDelArchivo(sesion);
+  const { data: filas, error: errorLista } = await cliente.from("filiaciones").select("progenitor_id, hijo_id");
+  const falloLista = mensajeDeBase(errorLista, "No se ha podido comprobar el parentesco.");
+  if (falloLista) return { error: falloLista };
+  const enlaces: EnlacePadre[] = (filas ?? []).map((fila) => ({
+    progenitorId: fila.progenitor_id,
+    hijoId: fila.hijo_id,
+  }));
+  if (!enlaces.some((enlace) => enlace.progenitorId === personaId && enlace.hijoId === hijoId)) {
+    return { error: "No encontramos a ese hijo." };
+  }
+  const { data: uniones, error: errorUnion } = await cliente
+    .from("uniones")
+    .select("id")
+    .or(
+      `and(persona_a_id.eq.${personaId},persona_b_id.eq.${conParejaId}),and(persona_a_id.eq.${conParejaId},persona_b_id.eq.${personaId})`,
+    );
+  const falloUnion = mensajeDeBase(errorUnion, "No se ha podido comprobar la pareja.");
+  if (falloUnion) return { error: falloUnion };
+  if ((uniones ?? []).length === 0) return { error: "Esa persona no está anotada como pareja." };
+  const guardado = await guardarFiliacion(cliente, sesion.usuarioId, enlaces, conParejaId, hijoId, "registrada");
+  if (guardado) return guardado;
+  refrescar(personaId, hijoId);
+  refrescar(conParejaId);
   return null;
 }
 

@@ -106,6 +106,57 @@ function anchoDe(cantidad: number): number {
   return cantidad * ANCHO_TARJETA + (cantidad - 1) * SEPARACION_PAREJA;
 }
 
+/**
+ * Una pareja queda junta. Quien tiene varias queda en el centro, una a cada lado,
+ * y no por orden alfabético: el lado lo deciden los padres, si ya están colocados.
+ * Así un cónyuge no se sienta bajo los padres del otro, ni un segundo esposo
+ * se mete entre los dos de un matrimonio.
+ */
+function ordenarHogar(
+  ids: readonly string[],
+  conectados: (a: string, b: string) => boolean,
+  ancla: (id: string) => number | null,
+  comparar: (a: string, b: string) => number,
+): string[] {
+  const lista = [...ids];
+  if (lista.length <= 1) return lista;
+  const grado = new Map(lista.map((id) => [id, 0]));
+  for (let i = 0; i < lista.length; i += 1) {
+    for (let j = i + 1; j < lista.length; j += 1) {
+      if (!conectados(lista[i], lista[j])) continue;
+      grado.set(lista[i], (grado.get(lista[i]) ?? 0) + 1);
+      grado.set(lista[j], (grado.get(lista[j]) ?? 0) + 1);
+    }
+  }
+  const porAncla = (a: string, b: string) => {
+    const aa = ancla(a);
+    const bb = ancla(b);
+    if (aa === null && bb === null) return comparar(a, b);
+    if (aa === null) return 1;
+    if (bb === null) return -1;
+    return aa - bb || comparar(a, b);
+  };
+  if (lista.length === 2) return lista.sort(porAncla);
+
+  let hub = lista[0];
+  for (const id of lista) {
+    const g = grado.get(id) ?? 0;
+    const gh = grado.get(hub) ?? 0;
+    if (g > gh || (g === gh && comparar(id, hub) < 0)) hub = id;
+  }
+  const esEstrella = (grado.get(hub) ?? 0) === lista.length - 1 && (grado.get(hub) ?? 0) >= 2;
+  if (!esEstrella) return lista.sort(porAncla);
+
+  const resto = lista.filter((id) => id !== hub).sort(porAncla);
+  const izquierda: string[] = [];
+  const derecha: string[] = [];
+  resto.forEach((id, indice) => {
+    if (indice % 2 === 0) izquierda.push(id);
+    else derecha.push(id);
+  });
+  return [...izquierda.reverse(), hub, ...derecha];
+}
+
 function vacio(): ArbolDibujado {
   return {
     foco: null,
@@ -123,6 +174,8 @@ function vacio(): ArbolDibujado {
 /**
  * Dibujo por generaciones a partir de filiaciones y uniones.
  * Los hermanos no se guardan: salen al lado porque cuelgan de los mismos padres.
+ * Quien tiene varias parejas queda en el centro, una a cada lado. Cada hijo se coloca
+ * bajo los padres con los que consta, no bajo las otras parejas.
  * Un tercer progenitor, o uno de crianza cuando ya hay dos, se queda en la ficha.
  */
 export function dibujarArbol(
@@ -311,20 +364,51 @@ export function dibujarArbol(
     }
   }
 
-  const padresDelHogar = (hogar: Hogar) => {
-    const claves = new Set<string>();
+  const padresPersona = (hogar: Hogar): string[] => {
+    const ids = new Set<string>();
     for (const persona of hogar.personas) {
       for (const padre of padresDe.get(persona) ?? []) {
         const delPadre = hogarDe.get(padre);
-        if (delPadre && delPadre.generacion < hogar.generacion) claves.add(delPadre.clave);
+        if (delPadre && delPadre.generacion < hogar.generacion) ids.add(padre);
       }
     }
-    return [...claves].map((clave) => hogares.find((hogarPadre) => hogarPadre.clave === clave)).filter((hogarPadre): hogarPadre is Hogar => Boolean(hogarPadre));
+    return [...ids].sort();
+  };
+
+  const centroPersona = (id: string): number | null => {
+    const hogar = hogarDe.get(id);
+    if (!hogar) return null;
+    const indice = hogar.personas.indexOf(id);
+    if (indice < 0) return null;
+    return hogar.x + indice * (ANCHO_TARJETA + SEPARACION_PAREJA) + ANCHO_TARJETA / 2;
+  };
+  const anclaDe = (id: string, nivel: number): number | null => {
+    const centros = (padresDe.get(id) ?? [])
+      .filter((padre) => (hogarDe.get(padre)?.generacion ?? nivel) < nivel)
+      .map((padre) => centroPersona(padre))
+      .filter((centro): centro is number => centro !== null);
+    if (centros.length === 0) return null;
+    return centros.reduce((suma, centro) => suma + centro, 0) / centros.length;
+  };
+  const centrosDePadres = (miembros: Hogar[]): number[] => {
+    const ids = new Set<string>();
+    for (const hogar of miembros) {
+      for (const persona of hogar.personas) {
+        for (const padre of padresDe.get(persona) ?? []) {
+          const delPadre = hogarDe.get(padre);
+          if (delPadre && delPadre.generacion < hogar.generacion) ids.add(padre);
+        }
+      }
+    }
+    return [...ids].map((id) => centroPersona(id)).filter((centro): centro is number => centro !== null);
   };
 
   const compararHogar = (a: Hogar, b: Hogar) => comparar(a.personas[0], b.personas[0]);
   niveles.forEach((nivel, indice) => {
     const deNivel = hogares.filter((hogar) => hogar.generacion === nivel);
+    for (const hogar of deNivel) {
+      hogar.personas = ordenarHogar(hogar.personas, conectados, (id) => anclaDe(id, nivel), comparar);
+    }
     if (indice === 0) {
       let x = MARGEN;
       for (const hogar of deNivel.slice().sort(compararHogar)) {
@@ -337,8 +421,8 @@ export function dibujarArbol(
     type Grupo = { clave: string; miembros: Hogar[]; izquierda: number };
     const grupos = new Map<string, Hogar[]>();
     for (const hogar of deNivel) {
-      const padres = padresDelHogar(hogar);
-      const clave = padres.map((padre) => padre.clave).sort().join("+") || `suelto:${hogar.clave}`;
+      const padres = padresPersona(hogar);
+      const clave = padres.join("|") || `suelto:${hogar.clave}`;
       const lista = grupos.get(clave) ?? [];
       lista.push(hogar);
       grupos.set(clave, lista);
@@ -347,9 +431,9 @@ export function dibujarArbol(
     for (const [clave, miembros] of grupos) {
       miembros.sort(compararHogar);
       const ancho = miembros.reduce((suma, hogar) => suma + hogar.ancho, 0) + SEPARACION_HOGAR * Math.max(0, miembros.length - 1);
-      const padres = padresDelHogar(miembros[0]);
-      const centro = padres.length
-        ? padres.reduce((suma, padre) => suma + padre.x + padre.ancho / 2, 0) / padres.length
+      const centros = centrosDePadres(miembros);
+      const centro = centros.length
+        ? centros.reduce((suma, punto) => suma + punto, 0) / centros.length
         : MARGEN + ancho / 2;
       listaGrupos.push({ clave, miembros, izquierda: centro - ancho / 2 });
     }

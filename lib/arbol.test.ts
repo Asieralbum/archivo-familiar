@@ -144,6 +144,72 @@ test("quien no tiene vínculo queda sin enlazar, y un progenitor de más se lee 
   assert.equal(desdeCria.soloEnFicha, true);
 });
 
+test("los padres no se cruzan según el punto de vista, y cada pareja queda al lado", () => {
+  const personas = [
+    persona("abertano", "Abertano"),
+    persona("juana", "Juana"),
+    persona("tomas", "Tomás Sebal"),
+    persona("azentzi", "Azentzi Iribar Galarraga"),
+    persona("juan", "Juan Antonio Mendizábal Urquia"),
+    persona("jose", "José Miguel Iñarra Iribar"),
+    persona("maria", "María Juana Mendizábal Iribar"),
+    persona("hijoaz", "Hijo con José"),
+    persona("nieta", "Nieta"),
+    persona("madreA", "Madre de Azentzi"),
+    persona("padreA", "Padre de Azentzi"),
+    persona("madreJ", "Madre de Juan Antonio"),
+    persona("padreJ", "Padre de Juan Antonio"),
+  ];
+  const filiaciones = [
+    padre("abertano", "tomas"),
+    padre("juana", "tomas"),
+    padre("azentzi", "maria"),
+    padre("juan", "maria"),
+    padre("azentzi", "hijoaz"),
+    padre("jose", "hijoaz"),
+    padre("tomas", "nieta"),
+    padre("maria", "nieta"),
+    padre("madreA", "azentzi"),
+    padre("padreA", "azentzi"),
+    padre("madreJ", "juan"),
+    padre("padreJ", "juan"),
+  ];
+  const uniones = [union("abertano", "juana"), union("azentzi", "juan"), union("azentzi", "jose"), union("tomas", "maria")];
+
+  const padresDe = (dibujo: ReturnType<typeof dibujarArbol>, hijo: string) => {
+    const trazo = dibujo.trazos.find((item) => item.tipo === "filiacion" && item.hijos.includes(hijo));
+    assert.ok(trazo && trazo.tipo === "filiacion");
+    return trazo.padres.slice().sort();
+  };
+  const centro = (dibujo: ReturnType<typeof dibujarArbol>, id: string) => {
+    const encontrada = tarjeta(dibujo, id);
+    return encontrada.x + encontrada.ancho / 2;
+  };
+
+  for (const foco of ["maria", "nieta", "azentzi", "hijoaz"]) {
+    const dibujo = dibujarArbol(personas, filiaciones, uniones, foco);
+    juntas(tarjeta(dibujo, "azentzi"), tarjeta(dibujo, "juan"));
+    juntas(tarjeta(dibujo, "azentzi"), tarjeta(dibujo, "jose"));
+    const juan = centro(dibujo, "juan");
+    const azentzi = centro(dibujo, "azentzi");
+    const jose = centro(dibujo, "jose");
+    const entre = (medio: number, a: number, b: number) => medio > Math.min(a, b) && medio < Math.max(a, b);
+    assert.equal(entre(jose, azentzi, juan), false);
+    assert.deepEqual(padresDe(dibujo, "maria"), ["azentzi", "juan"]);
+    assert.deepEqual(padresDe(dibujo, "hijoaz"), ["azentzi", "jose"]);
+  }
+
+  const desdeLaNieta = dibujarArbol(personas, filiaciones, uniones, "nieta");
+  const tomas = centro(desdeLaNieta, "tomas");
+  const maria = centro(desdeLaNieta, "maria");
+  const abertano = centro(desdeLaNieta, "abertano");
+  const azentzi = centro(desdeLaNieta, "azentzi");
+  assert.ok(Math.abs(tomas - abertano) < Math.abs(maria - abertano));
+  assert.ok(Math.abs(maria - azentzi) < Math.abs(tomas - azentzi));
+  assert.deepEqual(padresDe(desdeLaNieta, "tomas"), ["abertano", "juana"]);
+  assert.deepEqual(padresDe(desdeLaNieta, "maria"), ["azentzi", "juan"]);
+});
+
 test("los abuelos quedan por encima y un tío en la fila de los padres", () => {
   const dibujo = dibujarArbol(
     [persona("abuela"), persona("abuelo"), persona("madre"), persona("tio"), persona("prima"), persona("hija")],

@@ -6,6 +6,7 @@ import {
   esMedioHermano,
   fraseDeHermano,
   hermanosDe,
+  parejasDelHijo,
   textoDeAnios,
   type EnlacePadre,
 } from "./parentesco";
@@ -48,6 +49,18 @@ test("los hermanos salen de los padres en común y un primo no cuenta", () => {
     hermanosDe("ana", familia).some((hermano) => hermano.id === "primo"),
     false,
   );
+});
+
+test("el hijo queda con la pareja con la que se tuvo, no con la otra", () => {
+  const enlaces = [
+    enlace("azentzi", "maria"),
+    enlace("juan", "maria"),
+    enlace("azentzi", "jose-hijo"),
+    enlace("jose", "jose-hijo"),
+  ];
+  assert.deepEqual(parejasDelHijo("maria", "azentzi", enlaces, ["juan", "jose"]), ["juan"]);
+  assert.deepEqual(parejasDelHijo("jose-hijo", "azentzi", enlaces, ["juan", "jose"]), ["jose"]);
+  assert.deepEqual(parejasDelHijo("maria", "azentzi", enlaces, ["jose"]), []);
 });
 
 test("la frase de hermano dice a quién comparten", () => {

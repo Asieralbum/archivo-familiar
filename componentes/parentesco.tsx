@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   anadirFiliacion,
   anadirUnion,
+  anotarParejaDelHijo,
   cerrarUnion,
   quitarFiliacion,
   quitarUnion,
@@ -132,17 +133,20 @@ function FormularioFiliacion({
   personaId,
   sentido,
   opciones,
+  parejas,
   botonTextoAlta,
 }: {
   personaId: string;
   sentido: "progenitor" | "hijo";
   opciones: PersonaOpcion[];
+  parejas: { id: string; nombre: string }[];
   botonTextoAlta: string;
 }) {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
   const [elegida, setElegida] = useState("");
   const [tipo, setTipo] = useState<TipoFiliacion>("registrada");
+  const [conPareja, setConPareja] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listo = Boolean(elegida) || nombre.trim().length > 0;
@@ -154,7 +158,7 @@ function FormularioFiliacion({
         evento.preventDefault();
         setOcupado(true);
         setError(null);
-        void anadirFiliacion(personaId, elegida, nombre, sentido, tipo).then((resultado) => {
+        void anadirFiliacion(personaId, elegida, nombre, sentido, tipo, conPareja).then((resultado) => {
           setOcupado(false);
           if (resultado?.error) {
             setError(resultado.error);
@@ -163,6 +167,7 @@ function FormularioFiliacion({
           setNombre("");
           setElegida("");
           setTipo("registrada");
+          setConPareja("");
           router.refresh();
         });
       }}
@@ -181,6 +186,19 @@ function FormularioFiliacion({
           setNombre(persona?.nombre ?? "");
         }}
       />
+      {sentido === "hijo" && parejas.length > 0 ? (
+        <label className={etiqueta}>
+          Con qué pareja se tuvo
+          <select className={campo} value={conPareja} onChange={(evento) => setConPareja(evento.target.value)}>
+            <option value="">No consta</option>
+            {parejas.map((pareja) => (
+              <option key={pareja.id} value={pareja.id}>
+                {pareja.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label className={etiqueta}>
         Tipo
         <select
@@ -311,7 +329,15 @@ function ListaParejas({ personaId, parejas }: { personaId: string; parejas: Unio
   );
 }
 
-function FormularioUnion({ personaId, opciones }: { personaId: string; opciones: PersonaOpcion[] }) {
+function FormularioUnion({
+  personaId,
+  opciones,
+  otra,
+}: {
+  personaId: string;
+  opciones: PersonaOpcion[];
+  otra: boolean;
+}) {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
   const [elegida, setElegida] = useState("");
@@ -384,9 +410,107 @@ function FormularioUnion({ personaId, opciones }: { personaId: string; opciones:
       </label>
       <Aviso texto={error} />
       <button className={boton} type="submit" disabled={!listo || ocupado}>
-        {ocupado ? "Guardando…" : "Añadir pareja"}
+        {ocupado ? "Guardando…" : otra ? "Añadir otra pareja" : "Añadir pareja"}
       </button>
     </form>
+  );
+}
+
+function AnotarConPareja({
+  personaId,
+  hijoId,
+  parejas,
+}: {
+  personaId: string;
+  hijoId: string;
+  parejas: { id: string; nombre: string }[];
+}) {
+  const router = useRouter();
+  const [elegida, setElegida] = useState(parejas[0]?.id ?? "");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (parejas.length === 0) return null;
+
+  return (
+    <form
+      className="mt-2 flex flex-wrap items-end gap-2"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        setOcupado(true);
+        setError(null);
+        void anotarParejaDelHijo(personaId, hijoId, elegida).then((resultado) => {
+          setOcupado(false);
+          if (resultado?.error) {
+            setError(resultado.error);
+            return;
+          }
+          router.refresh();
+        });
+      }}
+    >
+      <label className={etiqueta}>
+        Con qué pareja se tuvo
+        <select className={campo} value={elegida} onChange={(evento) => setElegida(evento.target.value)}>
+          {parejas.map((pareja) => (
+            <option key={pareja.id} value={pareja.id}>
+              {pareja.nombre}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className={botonSecundario} type="submit" disabled={ocupado || !elegida}>
+        {ocupado ? "Guardando…" : "Anotar"}
+      </button>
+      <Aviso texto={error} />
+    </form>
+  );
+}
+
+function ListaHijos({
+  personaId,
+  filas,
+  parejas,
+}: {
+  personaId: string;
+  filas: FiliacionVisible[];
+  parejas: UnionVisible[];
+}) {
+  const router = useRouter();
+  if (filas.length === 0) return <p className="mt-3 text-ink-soft">Todavía no hay hijos.</p>;
+  return (
+    <ul className="mt-4 divide-y divide-line">
+      {filas.map((fila) => {
+        const ya = new Set(fila.conPareja.map((pareja) => pareja.id));
+        const pendientes = parejas
+          .filter((pareja) => !ya.has(pareja.personaId))
+          .map((pareja) => ({ id: pareja.personaId, nombre: pareja.nombre }));
+        const con = fila.conPareja.map((pareja) => pareja.nombre).join(", ");
+        return (
+          <li key={fila.id} className="py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <Link href={`/personas/${fila.personaId}`} className="font-semibold text-clay">
+                  {fila.nombre}
+                </Link>
+                {fila.detalle ? <p className="text-sm text-ink-soft">{fila.detalle}</p> : null}
+                {con ? <p className="text-sm text-ink-soft">Con {con}</p> : null}
+              </div>
+              <QuitarVinculo
+                texto="Quitar"
+                confirmar="Se quita el vínculo. La ficha sigue."
+                onQuitar={async () => {
+                  const resultado = await quitarFiliacion(personaId, fila.id);
+                  if (resultado?.error) return resultado.error;
+                  router.refresh();
+                  return null;
+                }}
+              />
+            </div>
+            <AnotarConPareja personaId={personaId} hijoId={fila.personaId} parejas={pendientes} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -439,13 +563,28 @@ export function Parentesco({ personaId, datos }: { personaId: string; datos: Par
         <h2 className="font-serif text-3xl">Padres y madres</h2>
         <p className="mt-2 leading-relaxed text-ink-soft">Puede haber más de dos: la madre, el padre y quien crio.</p>
         <ListaFiliacion personaId={personaId} filas={datos.padres} vacio="Todavía no hay padres ni madres." />
-        <FormularioFiliacion personaId={personaId} sentido="progenitor" opciones={datos.opciones} botonTextoAlta="Añadir padre o madre" />
+        <FormularioFiliacion
+          personaId={personaId}
+          sentido="progenitor"
+          opciones={datos.opciones}
+          parejas={[]}
+          botonTextoAlta="Añadir padre o madre"
+        />
       </section>
 
       <section>
         <h2 className="font-serif text-3xl">Hijos</h2>
-        <ListaFiliacion personaId={personaId} filas={datos.hijos} vacio="Todavía no hay hijos." />
-        <FormularioFiliacion personaId={personaId} sentido="hijo" opciones={datos.opciones} botonTextoAlta="Añadir hijo o hija" />
+        <p className="mt-2 leading-relaxed text-ink-soft">
+          Si se tuvo con una de las parejas, elígela. El árbol lo pone debajo de esa pareja, y no de las otras.
+        </p>
+        <ListaHijos personaId={personaId} filas={datos.hijos} parejas={datos.parejas} />
+        <FormularioFiliacion
+          personaId={personaId}
+          sentido="hijo"
+          opciones={datos.opciones}
+          parejas={datos.parejas.map((pareja) => ({ id: pareja.personaId, nombre: pareja.nombre }))}
+          botonTextoAlta="Añadir hijo o hija"
+        />
       </section>
 
       <section>
@@ -459,10 +598,10 @@ export function Parentesco({ personaId, datos }: { personaId: string; datos: Par
       <section>
         <h2 className="font-serif text-3xl">Parejas</h2>
         <p className="mt-2 leading-relaxed text-ink-soft">
-          El año de fin deja constancia de una separación. La unión sigue escrita.
+          Puede haber más de una. El año de fin deja constancia de una separación. La unión sigue escrita.
         </p>
         <ListaParejas personaId={personaId} parejas={datos.parejas} />
-        <FormularioUnion personaId={personaId} opciones={datos.opciones} />
+        <FormularioUnion personaId={personaId} opciones={datos.opciones} otra={datos.parejas.length > 0} />
       </section>
     </div>
   );
