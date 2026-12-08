@@ -6,7 +6,7 @@ export const SEPARACION_PAREJA = 14;
 const SEPARACION_HOGAR = 40;
 const SEPARACION_NIVEL = 96;
 const MARGEN = 24;
-const RIEL = 18;
+export const RIEL = 18;
 
 const PRIORIDAD: Record<TipoFiliacion, number> = {
   registrada: 0,
@@ -511,6 +511,7 @@ export function dibujarArbol(
 export function segmentosDeArbol(arbol: Pick<ArbolDibujado, "tarjetas" | "trazos">): SegmentoArbol[] {
   const porId = new Map(arbol.tarjetas.map((tarjeta) => [tarjeta.id, tarjeta]));
   const segmentos: SegmentoArbol[] = [];
+  let codos = 0;
 
   for (const trazo of arbol.trazos) {
     if (trazo.tipo === "union") {
@@ -537,6 +538,8 @@ export function segmentosDeArbol(arbol: Pick<ArbolDibujado, "tarjetas" | "trazos
     const yHijos = Math.min(...hijos.map((tarjeta) => tarjeta.y)) - RIEL;
     const centrosPadres = padres.map((tarjeta) => tarjeta.x + tarjeta.ancho / 2).sort((a, b) => a - b);
     const centrosHijos = hijos.map((tarjeta) => tarjeta.x + tarjeta.ancho / 2).sort((a, b) => a - b);
+    const izquierdaHijos = centrosHijos[0];
+    const derechaHijos = centrosHijos[centrosHijos.length - 1];
     for (const tarjeta of padres) {
       const centro = tarjeta.x + tarjeta.ancho / 2;
       segmentos.push({ x1: centro, y1: tarjeta.y + tarjeta.alto, x2: centro, y2: yPadres, tipo: "filiacion" });
@@ -550,17 +553,31 @@ export function segmentosDeArbol(arbol: Pick<ArbolDibujado, "tarjetas" | "trazos
         tipo: "filiacion",
       });
     }
-    const origen = (centrosPadres[0] + centrosPadres[centrosPadres.length - 1]) / 2;
-    const destinoIzquierda = Math.min(origen, centrosHijos[0]);
-    const destinoDerecha = Math.max(origen, centrosHijos[centrosHijos.length - 1]);
-    segmentos.push({ x1: origen, y1: yPadres, x2: origen, y2: yHijos, tipo: "filiacion" });
-    if (destinoDerecha !== destinoIzquierda) {
-      segmentos.push({ x1: destinoIzquierda, y1: yHijos, x2: destinoDerecha, y2: yHijos, tipo: "filiacion" });
+    if (derechaHijos !== izquierdaHijos) {
+      segmentos.push({ x1: izquierdaHijos, y1: yHijos, x2: derechaHijos, y2: yHijos, tipo: "filiacion" });
     }
     for (const tarjeta of hijos) {
       const centro = tarjeta.x + tarjeta.ancho / 2;
       segmentos.push({ x1: centro, y1: yHijos, x2: centro, y2: tarjeta.y, tipo: "filiacion" });
     }
+    const origen = (centrosPadres[0] + centrosPadres[centrosPadres.length - 1]) / 2;
+    const cubreASusHijos = origen >= izquierdaHijos - 0.5 && origen <= derechaHijos + 0.5;
+    if (cubreASusHijos) {
+      segmentos.push({ x1: origen, y1: yPadres, x2: origen, y2: yHijos, tipo: "filiacion" });
+      continue;
+    }
+    // La pareja no cae encima de sus hijos. El codo va por arriba de la barra
+    // de los hijos, y no se alarga hasta la otra pareja.
+    const haciaLaDerecha = origen < izquierdaHijos;
+    const salida = haciaLaDerecha ? centrosPadres[centrosPadres.length - 1] : centrosPadres[0];
+    const llegada = haciaLaDerecha ? izquierdaHijos : derechaHijos;
+    const yCodo = Math.min(yPadres + 8 + codos * 8, yHijos - 4);
+    codos += 1;
+    segmentos.push({ x1: salida, y1: yPadres, x2: salida, y2: yCodo, tipo: "filiacion" });
+    if (salida !== llegada) {
+      segmentos.push({ x1: salida, y1: yCodo, x2: llegada, y2: yCodo, tipo: "filiacion" });
+    }
+    segmentos.push({ x1: llegada, y1: yCodo, x2: llegada, y2: yHijos, tipo: "filiacion" });
   }
 
   return segmentos;

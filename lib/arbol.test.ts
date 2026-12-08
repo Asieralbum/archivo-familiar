@@ -4,6 +4,7 @@ import {
   ANCHO_TARJETA,
   dibujarArbol,
   padresDibujados,
+  RIEL,
   segmentosDeArbol,
   SEPARACION_PAREJA,
   type FiliacionArbol,
@@ -208,6 +209,53 @@ test("los padres no se cruzan según el punto de vista, y cada pareja queda al l
   assert.ok(Math.abs(maria - azentzi) < Math.abs(tomas - azentzi));
   assert.deepEqual(padresDe(desdeLaNieta, "tomas"), ["abertano", "juana"]);
   assert.deepEqual(padresDe(desdeLaNieta, "maria"), ["azentzi", "juan"]);
+});
+
+test("los hijos de cada pareja no comparten la barra", () => {
+  const personas = [
+    persona("az", "Azentzi"),
+    persona("juan", "Juan Antonio Mendizábal"),
+    persona("jose", "José Miguel Iñarra"),
+    persona("fauM", "Faustino Mendizábal"),
+    persona("agus", "José Agustín"),
+    persona("maria", "María Juana"),
+    persona("rosa", "Rosario Mendizábal"),
+    persona("fauI", "Faustino Iñarra"),
+    persona("jesusa", "Jesusa"),
+    persona("sabina", "Sabina"),
+  ];
+  const deJuan = ["fauM", "agus", "maria", "rosa"];
+  const deJose = ["fauI", "jesusa", "sabina"];
+  const filiaciones = [
+    ...deJuan.flatMap((hijo) => [padre("az", hijo), padre("juan", hijo)]),
+    ...deJose.flatMap((hijo) => [padre("az", hijo), padre("jose", hijo)]),
+  ];
+  const dibujo = dibujarArbol(personas, filiaciones, [union("az", "juan"), union("az", "jose")], "az");
+  const centro = (id: string) => {
+    const encontrada = tarjeta(dibujo, id);
+    return encontrada.x + encontrada.ancho / 2;
+  };
+  const deJuanX = deJuan.map(centro);
+  const deJoseX = deJose.map(centro);
+  const yDeLosHijos =
+    Math.min(...dibujo.tarjetas.filter((item) => deJuan.includes(item.id) || deJose.includes(item.id)).map((item) => item.y)) - RIEL;
+  const horizontales = segmentosDeArbol(dibujo).filter(
+    (segmento) => segmento.tipo === "filiacion" && segmento.y1 === segmento.y2 && Math.abs(segmento.y1 - yDeLosHijos) < 1,
+  );
+  const cubre = (segmento: (typeof horizontales)[number], x: number) => {
+    const a = Math.min(segmento.x1, segmento.x2);
+    const b = Math.max(segmento.x1, segmento.x2);
+    return x >= a - 0.5 && x <= b + 0.5;
+  };
+  for (const segmento of horizontales) {
+    const tocaJuan = deJuanX.some((x) => cubre(segmento, x));
+    const tocaJose = deJoseX.some((x) => cubre(segmento, x));
+    assert.equal(tocaJuan && tocaJose, false);
+  }
+  const barraDe = (xs: number[]) =>
+    horizontales.some((segmento) => xs.every((x) => cubre(segmento, x)));
+  assert.equal(barraDe(deJuanX), true);
+  assert.equal(barraDe(deJoseX), true);
 });
 
 test("los abuelos quedan por encima y un tío en la fila de los padres", () => {
