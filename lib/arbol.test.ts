@@ -31,6 +31,12 @@ function tarjeta(dibujo: { tarjetas: TarjetaArbol[] }, id: string): TarjetaArbol
   return encontrada;
 }
 
+function pegadas(a: TarjetaArbol, b: TarjetaArbol) {
+  const izquierda = a.x <= b.x ? a : b;
+  const derecha = a.x <= b.x ? b : a;
+  return izquierda.y === derecha.y && derecha.x === izquierda.x + ANCHO_TARJETA + SEPARACION_PAREJA;
+}
+
 function juntas(a: TarjetaArbol, b: TarjetaArbol) {
   const izquierda = a.x <= b.x ? a : b;
   const derecha = a.x <= b.x ? b : a;
@@ -187,28 +193,41 @@ test("los padres no se cruzan según el punto de vista, y cada pareja queda al l
     return encontrada.x + encontrada.ancho / 2;
   };
 
+  const personaDe = (id: string) => id.split("@")[0];
   for (const foco of ["maria", "nieta", "azentzi", "hijoaz"]) {
     const dibujo = dibujarArbol(personas, filiaciones, uniones, foco);
-    juntas(tarjeta(dibujo, "azentzi"), tarjeta(dibujo, "juan"));
-    juntas(tarjeta(dibujo, "azentzi"), tarjeta(dibujo, "jose"));
+    const deAzentzi = dibujo.tarjetas.filter((item) => item.personaId === "azentzi");
+    assert.equal(deAzentzi.length, 2);
+    assert.equal(deAzentzi.some((item) => pegadas(item, tarjeta(dibujo, "juan"))), true);
+    assert.equal(deAzentzi.some((item) => pegadas(item, tarjeta(dibujo, "jose"))), true);
+    assert.equal(
+      deAzentzi.some((item) => pegadas(item, tarjeta(dibujo, "juan")) && pegadas(item, tarjeta(dibujo, "jose"))),
+      false,
+    );
+    assert.deepEqual(padresDe(dibujo, "maria").map(personaDe).sort(), ["azentzi", "juan"]);
+    assert.deepEqual(padresDe(dibujo, "hijoaz").map(personaDe).sort(), ["azentzi", "jose"]);
     const juan = centro(dibujo, "juan");
-    const azentzi = centro(dibujo, "azentzi");
     const jose = centro(dibujo, "jose");
-    const entre = (medio: number, a: number, b: number) => medio > Math.min(a, b) && medio < Math.max(a, b);
-    assert.equal(entre(jose, azentzi, juan), false);
-    assert.deepEqual(padresDe(dibujo, "maria"), ["azentzi", "juan"]);
-    assert.deepEqual(padresDe(dibujo, "hijoaz"), ["azentzi", "jose"]);
+    const cruzaLasDos = segmentosDeArbol(dibujo).some((segmento) => {
+      if (segmento.y1 !== segmento.y2) return false;
+      const a = Math.min(segmento.x1, segmento.x2);
+      const b = Math.max(segmento.x1, segmento.x2);
+      return juan >= a && juan <= b && jose >= a && jose <= b;
+    });
+    assert.equal(cruzaLasDos, false);
   }
 
   const desdeLaNieta = dibujarArbol(personas, filiaciones, uniones, "nieta");
   const tomas = centro(desdeLaNieta, "tomas");
   const maria = centro(desdeLaNieta, "maria");
   const abertano = centro(desdeLaNieta, "abertano");
-  const azentzi = centro(desdeLaNieta, "azentzi");
+  const azentziDeMaria = desdeLaNieta.tarjetas.find((item) => item.personaId === "azentzi" && pegadas(item, tarjeta(desdeLaNieta, "juan")));
+  assert.ok(azentziDeMaria);
+  const azentzi = azentziDeMaria.x + azentziDeMaria.ancho / 2;
   assert.ok(Math.abs(tomas - abertano) < Math.abs(maria - abertano));
   assert.ok(Math.abs(maria - azentzi) < Math.abs(tomas - azentzi));
   assert.deepEqual(padresDe(desdeLaNieta, "tomas"), ["abertano", "juana"]);
-  assert.deepEqual(padresDe(desdeLaNieta, "maria"), ["azentzi", "juan"]);
+  assert.deepEqual(padresDe(desdeLaNieta, "maria").map((id) => id.split("@")[0]).sort(), ["azentzi", "juan"]);
 });
 
 test("los hijos de cada pareja no comparten la barra", () => {
@@ -231,6 +250,10 @@ test("los hijos de cada pareja no comparten la barra", () => {
     ...deJose.flatMap((hijo) => [padre("az", hijo), padre("jose", hijo)]),
   ];
   const dibujo = dibujarArbol(personas, filiaciones, [union("az", "juan"), union("az", "jose")], "az");
+  const deAzentzi = dibujo.tarjetas.filter((item) => item.personaId === "az");
+  assert.equal(deAzentzi.length, 2);
+  assert.equal(deAzentzi.some((item) => pegadas(item, tarjeta(dibujo, "juan"))), true);
+  assert.equal(deAzentzi.some((item) => pegadas(item, tarjeta(dibujo, "jose"))), true);
   const centro = (id: string) => {
     const encontrada = tarjeta(dibujo, id);
     return encontrada.x + encontrada.ancho / 2;
@@ -256,6 +279,15 @@ test("los hijos de cada pareja no comparten la barra", () => {
     horizontales.some((segmento) => xs.every((x) => cubre(segmento, x)));
   assert.equal(barraDe(deJuanX), true);
   assert.equal(barraDe(deJoseX), true);
+  const juan = centro("juan");
+  const jose = centro("jose");
+  const uneALosTres = segmentosDeArbol(dibujo).some((segmento) => {
+    if (segmento.y1 !== segmento.y2) return false;
+    const a = Math.min(segmento.x1, segmento.x2);
+    const b = Math.max(segmento.x1, segmento.x2);
+    return juan >= a && juan <= b && jose >= a && jose <= b;
+  });
+  assert.equal(uneALosTres, false);
 });
 
 test("los abuelos quedan por encima y un tío en la fila de los padres", () => {

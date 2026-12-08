@@ -61,8 +61,8 @@ export default async function GuiaPage() {
         <h2 className="font-serif text-3xl">Árbol</h2>
         <p className="mt-3 text-lg leading-relaxed">
           <Link href="/arbol" className={enlace}>Árbol</Link> dibuja lo que ya está anotado. Quien
-          tuvo más de una pareja queda en el centro, con una a cada lado. Cada hijo baja de la
-          pareja con la que se tuvo. Arriba se elige desde quién mirarlo. Los padres no cambian.
+          tuvo más de una pareja sale una vez con cada una. Cada hijo baja de esa pareja.
+          Arriba se elige desde quién mirarlo. Los padres no cambian.
         </p>
       </section>
 
