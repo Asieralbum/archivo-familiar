@@ -62,7 +62,6 @@ function ElegirPersona({
                 onClick={() => onPersona(persona.id)}
               >
                 {persona.nombre}
-                {persona.provisional ? " · provisional" : ""}
               </button>
             </li>
           ))}

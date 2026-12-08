@@ -26,7 +26,7 @@ export default async function PersonasPage({
     .replace(/[%_]/g, "");
   let consulta = clienteDelArchivo(sesion)
     .from("personas")
-    .select("id, nombre, apellidos, nombre_familiar, provisional")
+    .select("id, nombre, apellidos, nombre_familiar")
     .is("fusionada_en_id", null)
     .order("nombre", { ascending: true });
   if (q) consulta = consulta.ilike("nombre", `%${q}%`);
@@ -65,9 +65,8 @@ export default async function PersonasPage({
       <ul className="mt-8 divide-y divide-line">
         {(data ?? []).map((fila) => (
           <li key={fila.id}>
-            <Link href={`/personas/${fila.id}`} className="flex min-h-14 items-center justify-between gap-4 py-3">
+            <Link href={`/personas/${fila.id}`} className="flex min-h-14 items-center py-3">
               <span className="font-serif text-2xl">{nombrePersona(fila)}</span>
-              {fila.provisional ? <span className="text-sm font-semibold text-gold">provisional</span> : null}
             </Link>
           </li>
         ))}

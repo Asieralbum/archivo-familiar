@@ -11,6 +11,7 @@ export function CamposFecha({
   onChange,
   conNombres = false,
   leyenda = "Fecha de la escena",
+  prefijo = "",
 }: {
   idPrefijo: string;
   anio: string;
@@ -19,6 +20,7 @@ export function CamposFecha({
   onChange: (campo: "anio" | "mes" | "dia", valor: string) => void;
   conNombres?: boolean;
   leyenda?: string;
+  prefijo?: string;
 }) {
   return (
     <fieldset>
@@ -29,7 +31,7 @@ export function CamposFecha({
           Año
           <input
             id={`${idPrefijo}-anio`}
-            name={conNombres ? "anio" : undefined}
+            name={conNombres ? `${prefijo}anio` : undefined}
             inputMode="numeric"
             placeholder="1962"
             value={anio}
@@ -41,7 +43,7 @@ export function CamposFecha({
           Mes
           <select
             id={`${idPrefijo}-mes`}
-            name={conNombres ? "mes" : undefined}
+            name={conNombres ? `${prefijo}mes` : undefined}
             value={mes}
             onChange={(evento) => onChange("mes", evento.target.value)}
             className={campo}
@@ -58,7 +60,7 @@ export function CamposFecha({
           Día
           <input
             id={`${idPrefijo}-dia`}
-            name={conNombres ? "dia" : undefined}
+            name={conNombres ? `${prefijo}dia` : undefined}
             inputMode="numeric"
             placeholder="12"
             value={dia}

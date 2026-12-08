@@ -36,23 +36,33 @@ export async function guardarNacimiento(_estado: Estado, formulario: FormData): 
   const id = String(formulario.get("id") ?? "");
   if (!esUuid(id)) return { error: "No encontramos a esa persona." };
 
-  const fecha = leerFechaDeFormulario(
+  const nacimiento = leerFechaDeFormulario(
     String(formulario.get("anio") ?? ""),
     String(formulario.get("mes") ?? ""),
     String(formulario.get("dia") ?? ""),
   );
-  if (!fecha.ok) return { error: fecha.error };
+  if (!nacimiento.ok) return { error: nacimiento.error.replace("La fecha", "La fecha de nacimiento").replace("Esa fecha", "La fecha de nacimiento").replace("El año", "El año de nacimiento") };
+
+  const defuncion = leerFechaDeFormulario(
+    String(formulario.get("defuncion_anio") ?? ""),
+    String(formulario.get("defuncion_mes") ?? ""),
+    String(formulario.get("defuncion_dia") ?? ""),
+  );
+  if (!defuncion.ok) return { error: defuncion.error.replace("La fecha", "La fecha de defunción").replace("Esa fecha", "La fecha de defunción").replace("El año", "El año de defunción") };
 
   const { error } = await clienteDelArchivo(sesion)
     .from("personas")
     .update({
-      anio_nacimiento: fecha.fecha.anio,
-      mes_nacimiento: fecha.fecha.mes,
-      dia_nacimiento: fecha.fecha.dia,
+      anio_nacimiento: nacimiento.fecha.anio,
+      mes_nacimiento: nacimiento.fecha.mes,
+      dia_nacimiento: nacimiento.fecha.dia,
+      anio_fallecimiento: defuncion.fecha.anio,
+      mes_fallecimiento: defuncion.fecha.mes,
+      dia_fallecimiento: defuncion.fecha.dia,
       actualizada_por: sesion.usuarioId,
     })
     .eq("id", id);
-  if (error) return { error: "No se ha podido guardar la fecha." };
+  if (error) return { error: "No se han podido guardar las fechas." };
 
   revalidatePath(`/personas/${id}`);
   revalidatePath("/personas");

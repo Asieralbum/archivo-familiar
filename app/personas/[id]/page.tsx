@@ -49,7 +49,7 @@ export default async function PersonaPage({ params, searchParams }: Props) {
   const cliente = clienteDelArchivo(sesion);
   const { data: persona, error } = await cliente
     .from("personas")
-    .select("id, nombre, apellidos, nombre_familiar, provisional, anio_nacimiento, mes_nacimiento, dia_nacimiento")
+    .select("id, nombre, apellidos, nombre_familiar, anio_nacimiento, mes_nacimiento, dia_nacimiento, anio_fallecimiento, mes_fallecimiento, dia_fallecimiento")
     .eq("id", id)
     .maybeSingle();
 
@@ -120,7 +120,6 @@ export default async function PersonaPage({ params, searchParams }: Props) {
       </Link>
       <h1 className="mt-4 font-serif text-5xl leading-tight">{nombre}</h1>
       <p className="mt-3 text-lg text-ink-soft">
-        {persona.provisional ? "Ficha provisional. " : ""}
         {tarjetas.length === 1 ? "Sale en 1 foto." : `Sale en ${tarjetas.length} fotos.`}
       </p>
       <p className="mt-3">
@@ -128,12 +127,15 @@ export default async function PersonaPage({ params, searchParams }: Props) {
           Ver en el árbol
         </Link>
       </p>
-      {fechaGuardada ? <p className="mt-6 text-lg">Fecha guardada.</p> : null}
+      {fechaGuardada ? <p className="mt-6 text-lg">Fechas guardadas.</p> : null}
       <FormularioNacimiento
         id={id}
         anio={persona.anio_nacimiento}
         mes={persona.mes_nacimiento}
         dia={persona.dia_nacimiento}
+        anioDefuncion={persona.anio_fallecimiento}
+        mesDefuncion={persona.mes_fallecimiento}
+        diaDefuncion={persona.dia_fallecimiento}
       />
       <div className="mt-10">
         <Parentesco personaId={id} datos={parentesco} />

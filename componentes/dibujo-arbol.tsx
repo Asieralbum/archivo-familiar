@@ -80,11 +80,6 @@ export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retra
                 >
                   {tarjeta.nombre}
                 </span>
-                {tarjeta.provisional ? (
-                  <span style={{ fontFamily: "Segoe UI, sans-serif", fontSize: "12px", fontWeight: 700, color: "#8a6a32" }}>
-                    provisional
-                  </span>
-                ) : null}
               </span>
             </a>
           </foreignObject>
@@ -105,9 +100,8 @@ export function ListaSinEnlazar({ dibujo }: { dibujo: ArbolDibujado }) {
       <ul className="mt-4 divide-y divide-line">
         {dibujo.sinEnlazar.map((persona) => (
           <li key={persona.id}>
-            <Link href={`/personas/${persona.id}`} className="flex min-h-14 items-center justify-between gap-4 py-3">
+            <Link href={`/personas/${persona.id}`} className="flex min-h-14 items-center py-3">
               <span className="font-serif text-2xl">{persona.nombre}</span>
-              {persona.provisional ? <span className="text-sm font-semibold text-gold">provisional</span> : null}
             </Link>
           </li>
         ))}

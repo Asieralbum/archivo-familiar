@@ -11,8 +11,7 @@ export function FormularioPersona() {
     <form action={accion} className="space-y-4 rounded-sm border border-line bg-card p-5">
       <h2 className="font-serif text-3xl">Añadir una persona</h2>
       <p className="leading-relaxed text-ink-soft">
-        Con el nombre basta. Queda provisional hasta que la familia la conozca mejor. No es una
-        cuenta para entrar.
+        Con el nombre basta. No es una cuenta para entrar.
       </p>
       <label className={etiqueta}>
         Nombre
