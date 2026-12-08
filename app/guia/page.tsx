@@ -44,7 +44,8 @@ export default async function GuiaPage() {
         <p className="mt-3 text-lg leading-relaxed">
           En <Link href="/personas" className={enlace}>Personas</Link> se anotan los nombres. El mismo
           nombre se puede poner en muchas fotos. Esa persona no necesita una cuenta para salir en el
-          álbum.
+          álbum. Al final de su ficha está Borrar esta ficha. Pregunta dos veces. Se van los
+          parentescos y las marcas de su nombre. Las fotos se quedan.
         </p>
       </section>
 

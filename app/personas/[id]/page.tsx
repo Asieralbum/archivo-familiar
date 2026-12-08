@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BorrarPersona } from "@/componentes/borrar-persona";
 import { CuadriculaFotos, type FotoTarjeta } from "@/componentes/cuadricula-fotos";
 import { Parentesco } from "@/componentes/parentesco";
 import { clienteDelArchivo } from "@/lib/archivo";
@@ -131,6 +132,15 @@ export default async function PersonaPage({ params }: Props) {
           <CuadriculaFotos fotos={tarjetas} />
         )}
       </div>
+      <section className="mt-16 border-t border-line pt-8">
+        <h2 className="font-serif text-3xl">Borrar la ficha</h2>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">
+          Si esta persona se creó de prueba, se puede borrar. Pregunta dos veces.
+        </p>
+        <div className="mt-4">
+          <BorrarPersona id={id} nombre={nombre} />
+        </div>
+      </section>
     </main>
   );
 }

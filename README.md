@@ -48,6 +48,8 @@ Si cambias `.env.local`, vuelve a arrancar `npm run dev`. Si construyes para ser
 
    Para anotar padres, hijos y parejas, ejecuta después, también una sola vez, `supabase/migrations/20261202140000_parentesco.sql`. Los hermanos se calculan. El árbol se dibuja con esas filas, sin otro SQL.
 
+   Para poder borrar una ficha entera, ejecuta después, también una sola vez, `supabase/migrations/20261208170000_borrar_persona.sql`. Quita la persona, sus parentescos y las marcas que solo eran suyas. No borra fotos.
+
    El original no se puede sobrescribir: el armario no tiene permiso de actualización, y la base rechaza cambiar la ruta, las medidas, la huella o quién la subió.
 
 6. **La primera cuenta, a mano**, después del SQL, para que el disparador ya exista.
