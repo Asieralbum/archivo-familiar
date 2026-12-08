@@ -72,7 +72,7 @@ export async function cargarArbol(cliente: SupabaseClient, focoId: string | null
   const dibujo = dibujarArbol(fichas, filas, parejas, focoId);
   const retratos = await retratosDelArbol(
     cliente,
-    [...new Set(dibujo.tarjetas.map((tarjeta) => tarjeta.personaId))],
+    dibujo.tarjetas.map((tarjeta) => tarjeta.id),
   );
   return {
     faltaTabla: false,

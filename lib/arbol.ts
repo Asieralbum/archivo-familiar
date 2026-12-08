@@ -33,7 +33,6 @@ export type UnionArbol = {
 
 export type TarjetaArbol = {
   id: string;
-  personaId: string;
   nombre: string;
   provisional: boolean;
   foco: boolean;
@@ -175,8 +174,8 @@ function vacio(): ArbolDibujado {
 /**
  * Dibujo por generaciones a partir de filiaciones y uniones.
  * Los hermanos no se guardan: salen al lado porque cuelgan de los mismos padres.
- * Quien tiene varias parejas sale una vez con cada una. Cada hijo se coloca
- * bajo esa pareja, no en una barra común con las otras.
+ * Quien tiene varias parejas queda en el centro, una a cada lado. Cada hijo se coloca
+ * bajo los padres con los que consta, no bajo las otras parejas.
  * Un tercer progenitor, o uno de crianza cuando ya hay dos, se queda en la ficha.
  */
 export function dibujarArbol(
@@ -330,176 +329,99 @@ export function dibujarArbol(
     const par = [a, b].sort().join("|");
     return esPareja.has(par) || coPadres.has(par);
   };
-  const personaDeClave = (clave: string) => {
-    const corte = clave.indexOf("@");
-    return corte === -1 ? clave : clave.slice(0, corte);
-  };
-  const compararClave = (a: string, b: string) => comparar(personaDeClave(a), personaDeClave(b)) || a.localeCompare(b);
 
   const niveles = [...porGeneracion.keys()].sort((a, b) => a - b);
   const hogares: Hogar[] = [];
   const hogarDe = new Map<string, Hogar>();
-  const cartasPorPersona = new Map<string, string[]>();
   for (const nivel of niveles) {
     const ids = (porGeneracion.get(nivel) ?? []).slice().sort(comparar);
-    const enNivel = new Set(ids);
-    const paresVistos = new Set<string>();
-    const pares: [string, string][] = [];
-    const anadirPar = (a: string, b: string) => {
-      if (!enNivel.has(a) || !enNivel.has(b) || a === b) return;
-      const clave = [a, b].sort().join("|");
-      if (paresVistos.has(clave)) return;
-      paresVistos.add(clave);
-      pares.push([a, b]);
-    };
+    const resto = new Set(ids);
     for (const id of ids) {
-      for (const otro of parejasDe.get(id) ?? []) anadirPar(id, otro);
-    }
-    for (const par of coPadres) {
-      const [a, b] = par.split("|");
-      if (generacion.get(a) === nivel && generacion.get(b) === nivel) anadirPar(a, b);
-    }
-    const veces = new Map<string, number>();
-    for (const [a, b] of pares) {
-      veces.set(a, (veces.get(a) ?? 0) + 1);
-      veces.set(b, (veces.get(b) ?? 0) + 1);
-    }
-    const claveDe = (persona: string, otro: string) => ((veces.get(persona) ?? 0) > 1 ? `${persona}@${otro}` : persona);
-    const usado = new Set<string>();
-    const crear = (claves: string[]) => {
+      if (!resto.has(id)) continue;
+      const personasHogar: string[] = [];
+      const pila = [id];
+      resto.delete(id);
+      while (pila.length > 0) {
+        const actual = pila.pop() as string;
+        personasHogar.push(actual);
+        for (const otro of [...resto]) {
+          if (!conectados(actual, otro)) continue;
+          resto.delete(otro);
+          pila.push(otro);
+        }
+      }
+      personasHogar.sort(comparar);
       const hogar: Hogar = {
-        clave: claves.slice().sort().join("~"),
-        personas: claves,
+        clave: personasHogar.join("~"),
+        personas: personasHogar,
         generacion: nivel,
-        ancho: anchoDe(claves.length),
+        ancho: anchoDe(personasHogar.length),
         x: MARGEN,
         y: MARGEN + niveles.indexOf(nivel) * (ALTO_TARJETA + SEPARACION_NIVEL),
       };
       hogares.push(hogar);
-      for (const clave of claves) {
-        hogarDe.set(clave, hogar);
-        const persona = personaDeClave(clave);
-        usado.add(persona);
-        const lista = cartasPorPersona.get(persona) ?? [];
-        lista.push(clave);
-        cartasPorPersona.set(persona, lista);
-      }
-    };
-    for (const [a, b] of pares) crear([claveDe(a, b), claveDe(b, a)]);
-    for (const id of ids) {
-      if (usado.has(id)) continue;
-      crear([id]);
+      for (const persona of personasHogar) hogarDe.set(persona, hogar);
     }
   }
 
-  const cartaDe = (persona: string, juntoA?: string): string | null => {
-    const claves = cartasPorPersona.get(persona) ?? [];
-    if (claves.length === 0) return null;
-    if (juntoA && claves.includes(`${persona}@${juntoA}`)) return `${persona}@${juntoA}`;
-    return claves[0];
-  };
-
-  const padresCarta = (hogar: Hogar): string[] => {
+  const padresPersona = (hogar: Hogar): string[] => {
     const ids = new Set<string>();
-    for (const clave of hogar.personas) {
-      const persona = personaDeClave(clave);
-      const padres = (padresDe.get(persona) ?? []).filter((padre) => enDibujo.has(padre));
-      for (const padre of padres) {
-        const companero = padres.find((otro) => otro !== padre);
-        const carta = cartaDe(padre, companero);
-        const delPadre = carta ? hogarDe.get(carta) : undefined;
-        if (carta && delPadre && delPadre.generacion < hogar.generacion) ids.add(carta);
+    for (const persona of hogar.personas) {
+      for (const padre of padresDe.get(persona) ?? []) {
+        const delPadre = hogarDe.get(padre);
+        if (delPadre && delPadre.generacion < hogar.generacion) ids.add(padre);
       }
     }
     return [...ids].sort();
   };
 
-  const centroCarta = (clave: string): number | null => {
-    const hogar = hogarDe.get(clave);
+  const centroPersona = (id: string): number | null => {
+    const hogar = hogarDe.get(id);
     if (!hogar) return null;
-    const indice = hogar.personas.indexOf(clave);
+    const indice = hogar.personas.indexOf(id);
     if (indice < 0) return null;
     return hogar.x + indice * (ANCHO_TARJETA + SEPARACION_PAREJA) + ANCHO_TARJETA / 2;
   };
-  const anclaDe = (clave: string, nivel: number): number | null => {
-    const centros: number[] = [];
-    for (const padre of padresDe.get(personaDeClave(clave)) ?? []) {
-      for (const carta of cartasPorPersona.get(padre) ?? []) {
-        const delPadre = hogarDe.get(carta);
-        if (!delPadre || delPadre.generacion >= nivel) continue;
-        const centro = centroCarta(carta);
-        if (centro !== null) centros.push(centro);
-      }
-    }
+  const anclaDe = (id: string, nivel: number): number | null => {
+    const centros = (padresDe.get(id) ?? [])
+      .filter((padre) => (hogarDe.get(padre)?.generacion ?? nivel) < nivel)
+      .map((padre) => centroPersona(padre))
+      .filter((centro): centro is number => centro !== null);
     if (centros.length === 0) return null;
     return centros.reduce((suma, centro) => suma + centro, 0) / centros.length;
   };
   const centrosDePadres = (miembros: Hogar[]): number[] => {
     const ids = new Set<string>();
     for (const hogar of miembros) {
-      for (const carta of padresCarta(hogar)) ids.add(carta);
+      for (const persona of hogar.personas) {
+        for (const padre of padresDe.get(persona) ?? []) {
+          const delPadre = hogarDe.get(padre);
+          if (delPadre && delPadre.generacion < hogar.generacion) ids.add(padre);
+        }
+      }
     }
-    return [...ids].map((id) => centroCarta(id)).filter((centro): centro is number => centro !== null);
+    return [...ids].map((id) => centroPersona(id)).filter((centro): centro is number => centro !== null);
   };
 
-  const gruposHijos = (hogar: Hogar): Hogar[][] => {
-    const cartas = new Set(hogar.personas);
-    const grupos = new Map<string, Hogar[]>();
-    for (const otro of hogares) {
-      if (otro.generacion !== hogar.generacion + 1) continue;
-      const padres = padresCarta(otro);
-      if (padres.length === 0 || !padres.every((carta) => cartas.has(carta))) continue;
-      const clave = padres.join("|");
-      const lista = grupos.get(clave) ?? [];
-      lista.push(otro);
-      grupos.set(clave, lista);
-    }
-    return [...grupos.values()];
-  };
-  const separacionEntre = (a: Hogar, b: Hogar): number => SEPARACION_HOGAR + desborde(a) + desborde(b);
-  const anchoColocado = (miembros: Hogar[]): number => {
-    let total = 0;
-    for (let i = 0; i < miembros.length; i += 1) {
-      total += miembros[i].ancho;
-      if (i < miembros.length - 1) total += separacionEntre(miembros[i], miembros[i + 1]);
-    }
-    return total;
-  };
-  function desborde(hogar: Hogar): number {
-    const grupos = gruposHijos(hogar);
-    if (grupos.length === 0) return 0;
-    let necesario = 0;
-    for (let i = 0; i < grupos.length; i += 1) {
-      necesario += anchoColocado(grupos[i]);
-      if (i < grupos.length - 1) necesario += SEPARACION_HOGAR;
-    }
-    return Math.max(0, (necesario - hogar.ancho) / 2);
-  }
-  const colocar = (lista: Hogar[], inicio: number) => {
-    let x = inicio;
-    for (let i = 0; i < lista.length; i += 1) {
-      lista[i].x = x;
-      const siguiente = lista[i + 1];
-      x += lista[i].ancho + (siguiente ? separacionEntre(lista[i], siguiente) : 0);
-    }
-    return x;
-  };
-
-  const compararHogar = (a: Hogar, b: Hogar) => compararClave(a.personas[0], b.personas[0]);
+  const compararHogar = (a: Hogar, b: Hogar) => comparar(a.personas[0], b.personas[0]);
   niveles.forEach((nivel, indice) => {
     const deNivel = hogares.filter((hogar) => hogar.generacion === nivel);
     for (const hogar of deNivel) {
-      hogar.personas = ordenarHogar(hogar.personas, (a, b) => conectados(personaDeClave(a), personaDeClave(b)), (id) => anclaDe(id, nivel), compararClave);
+      hogar.personas = ordenarHogar(hogar.personas, conectados, (id) => anclaDe(id, nivel), comparar);
     }
     if (indice === 0) {
-      colocar(deNivel.slice().sort(compararHogar), MARGEN);
+      let x = MARGEN;
+      for (const hogar of deNivel.slice().sort(compararHogar)) {
+        hogar.x = x;
+        x += hogar.ancho + SEPARACION_HOGAR;
+      }
       return;
     }
 
     type Grupo = { clave: string; miembros: Hogar[]; izquierda: number };
     const grupos = new Map<string, Hogar[]>();
     for (const hogar of deNivel) {
-      const padres = padresCarta(hogar);
+      const padres = padresPersona(hogar);
       const clave = padres.join("|") || `suelto:${hogar.clave}`;
       const lista = grupos.get(clave) ?? [];
       lista.push(hogar);
@@ -508,7 +430,7 @@ export function dibujarArbol(
     const listaGrupos: Grupo[] = [];
     for (const [clave, miembros] of grupos) {
       miembros.sort(compararHogar);
-      const ancho = anchoColocado(miembros);
+      const ancho = miembros.reduce((suma, hogar) => suma + hogar.ancho, 0) + SEPARACION_HOGAR * Math.max(0, miembros.length - 1);
       const centros = centrosDePadres(miembros);
       const centro = centros.length
         ? centros.reduce((suma, punto) => suma + punto, 0) / centros.length
@@ -517,27 +439,26 @@ export function dibujarArbol(
     }
     listaGrupos.sort((a, b) => a.izquierda - b.izquierda || a.clave.localeCompare(b.clave));
     let limite = MARGEN;
-    for (let indiceGrupo = 0; indiceGrupo < listaGrupos.length; indiceGrupo += 1) {
-      const grupo = listaGrupos[indiceGrupo];
-      const inicio = Math.max(Math.round(grupo.izquierda), limite);
-      const fin = colocar(grupo.miembros, inicio);
-      const siguiente = listaGrupos[indiceGrupo + 1]?.miembros[0];
-      const ultimo = grupo.miembros[grupo.miembros.length - 1];
-      limite = fin + (siguiente && ultimo ? separacionEntre(ultimo, siguiente) : 0);
+    for (const grupo of listaGrupos) {
+      let x = Math.max(Math.round(grupo.izquierda), limite);
+      for (const hogar of grupo.miembros) {
+        hogar.x = x;
+        x += hogar.ancho + SEPARACION_HOGAR;
+      }
+      limite = x;
     }
   });
 
   const tarjetas: TarjetaArbol[] = [];
   for (const hogar of hogares) {
-    hogar.personas.forEach((clave, indice) => {
-      const persona = porId.get(personaDeClave(clave));
+    hogar.personas.forEach((id, indice) => {
+      const persona = porId.get(id);
       if (!persona) return;
       tarjetas.push({
-        id: clave,
-        personaId: persona.id,
+        id,
         nombre: persona.nombre,
         provisional: persona.provisional,
-        foco: persona.id === foco.id,
+        foco: id === foco.id,
         x: hogar.x + indice * (ANCHO_TARJETA + SEPARACION_PAREJA),
         y: hogar.y,
         ancho: ANCHO_TARJETA,
@@ -550,7 +471,7 @@ export function dibujarArbol(
   for (const hogar of hogares) {
     for (let i = 0; i < hogar.personas.length; i += 1) {
       for (let j = i + 1; j < hogar.personas.length; j += 1) {
-        const par = [personaDeClave(hogar.personas[i]), personaDeClave(hogar.personas[j])].sort().join("|");
+        const par = [hogar.personas[i], hogar.personas[j]].sort().join("|");
         if (!esPareja.has(par)) continue;
         if (j !== i + 1) continue;
         trazos.push({ tipo: "union", desde: hogar.personas[i], hasta: hogar.personas[j] });
@@ -560,21 +481,15 @@ export function dibujarArbol(
 
   const hijosPorPadres = new Map<string, string[]>();
   for (const id of enDibujo) {
-    const padres = (padresDe.get(id) ?? []).filter((padre) => enDibujo.has(padre));
+    const padres = (padresDe.get(id) ?? []).filter((padre) => enDibujo.has(padre)).sort();
     if (padres.length === 0) continue;
-    const cartas = padres
-      .map((padre) => cartaDe(padre, padres.find((otro) => otro !== padre)))
-      .filter((carta): carta is string => Boolean(carta))
-      .sort();
-    if (cartas.length === 0) continue;
-    const hijo = (cartasPorPersona.get(id) ?? [id]).includes(id) ? id : (cartasPorPersona.get(id)?.[0] ?? id);
-    const clave = cartas.join("|");
+    const clave = padres.join("|");
     const lista = hijosPorPadres.get(clave) ?? [];
-    lista.push(hijo);
+    lista.push(id);
     hijosPorPadres.set(clave, lista);
   }
   for (const [clave, hijos] of hijosPorPadres) {
-    trazos.push({ tipo: "filiacion", padres: clave.split("|"), hijos: hijos.sort(compararClave) });
+    trazos.push({ tipo: "filiacion", padres: clave.split("|"), hijos: hijos.sort(comparar) });
   }
 
   const derecha = tarjetas.reduce((maximo, tarjeta) => Math.max(maximo, tarjeta.x + tarjeta.ancho), 0);

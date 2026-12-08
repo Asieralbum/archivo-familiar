@@ -29,7 +29,7 @@ export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retra
         {dibujo.tarjetas.map((tarjeta) => (
           <foreignObject key={tarjeta.id} x={tarjeta.x} y={tarjeta.y} width={tarjeta.ancho} height={tarjeta.alto}>
             <a
-              href={`/personas/${tarjeta.personaId}`}
+              href={`/personas/${tarjeta.id}`}
               hrefLang="es"
               style={{
                 boxSizing: "border-box",
@@ -48,11 +48,11 @@ export function DibujoArbol({ dibujo, retratos }: { dibujo: ArbolDibujado; retra
                 fontFamily: "Georgia, Palatino, serif",
               }}
             >
-              {retratos[tarjeta.personaId] ? (
+              {retratos[tarjeta.id] ? (
                 // El enlace temporal caduca. next/image copiaría el original a otra caché.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={retratos[tarjeta.personaId]}
+                  src={retratos[tarjeta.id]}
                   alt=""
                   width={44}
                   height={44}
